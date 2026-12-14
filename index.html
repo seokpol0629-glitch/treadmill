@@ -44,6 +44,25 @@ nav a{color:#9a9a9a;text-decoration:none;text-align:center;padding:6px 0;font-we
 nav a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav a.on{color:#fff;background:#2c2c2c}nav a.on svg{stroke:var(--acc)}
 </style>
+<style>
+#upd{background:var(--acc);color:#fff;padding:10px 0}#upd .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px}#upd button{background:#fff;color:#141414;min-height:38px}
+.dash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.dash div{background:#2c2c2c;border-radius:14px;padding:10px 12px}.dash b{display:block;font-size:1.3rem;font-weight:900;line-height:1.15}.dash span{font-size:.75rem;color:#bdbdbd}
+.dash .w{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dash .w b{font-size:1.05rem}.ok{color:#4ccf7f}
+.thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.thumbs div{position:relative}.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+.thumbs button{position:absolute;top:4px;right:4px;min-height:28px;width:28px;padding:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:.8rem}
+.fbtn{display:flex;align-items:center;justify-content:center;border-radius:12px;min-height:44px;font-weight:700;cursor:pointer;background:var(--card)}
+.cam{position:relative;background:#000;border-radius:16px;overflow:hidden;margin-top:10px;aspect-ratio:3/4}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam.mir video,.cam.mir canvas{transform:scaleX(-1)}
+.cam .hud{position:absolute;left:0;right:0;top:0;padding:12px;display:flex;justify-content:space-between;align-items:flex-start;color:#fff;text-shadow:0 1px 4px #000}
+.cam .hud b{font-size:4rem;font-weight:900;line-height:1}.cam .hud span{font-size:1.6rem;font-weight:900}
+.cam .msg{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(0,0,0,.6);color:#fff;border-radius:12px;padding:8px 12px;font-weight:700;text-align:center}
+#tap{width:100%;min-height:200px;font-size:4rem;font-weight:900;background:var(--acc);color:#fff;border-radius:20px;margin-top:10px}
+</style>
+<div id="upd" class="hide"><div class="wrap"><span>새 버전이 있어요.</span><button id="updb">새로고침</button></div></div>
 <header><div class="wrap">
 <div><h1>러닝머신 8주 루틴</h1><span id="sync">이 기기에 저장 중</span></div>
 <button id="fs">전체 화면</button>
@@ -79,6 +98,7 @@ nav a.on{color:#fff;background:#2c2c2c}nav a.on svg{stroke:var(--acc)}
 <div id="mig" class="hide"><div class="wrap"><span>이 기기에만 있던 기록을 계정으로 옮길 수 있어요.</span><button class="pri" id="migb">계정으로 옮기기</button></div></div>
 <section id="v-run">
 <div class="run"><div class="wrap">
+<div class="dash" id="dash"></div>
 <div class="pick">
 <div><label for="wk">주차 <span id="auto"></span></label><select id="wk"></select></div>
 <div><label for="ss">오늘 운동</label><select id="ss"></select></div>
@@ -119,6 +139,10 @@ nav a.on{color:#fff;background:#2c2c2c}nav a.on svg{stroke:var(--acc)}
 <h2>오늘의 식단 체크</h2>
 <div class="chk" id="diet"></div>
 <div class="dots" id="dd"></div>
+<h2>오늘의 식단 사진</h2>
+<label class="fbtn">사진 찍기 · 추가<input id="fph" type="file" accept="image/*" capture="environment" style="display:none"></label>
+<div class="thumbs" id="fpl"></div>
+<p class="mut">사진은 이 휴대폰에만 저장되고 백업 파일에는 포함되지 않아요.</p>
 </div>
 </section>
 
@@ -173,9 +197,12 @@ textarea{width:100%;min-height:120px;font:inherit;font-size:14px;border-radius:1
 
 <h2>운동 기록</h2>
 <ul class="list" id="lg"></ul>
+<h2>최근 7일 식단 사진</h2>
+<div id="fgal"></div>
 
 <h2>내보내기</h2>
 <div class="two"><button id="csv">엑셀(CSV) 저장</button><button id="rep">주간 리포트 이미지</button></div>
+<button id="mrep" style="width:100%;margin-top:10px">월간 리포트 이미지</button>
 <button id="cp" style="width:100%;margin-top:10px">기록 전체 복사</button>
 <textarea id="cpt" class="hide" readonly aria-label="복사할 기록"></textarea>
 <p class="mut" id="cpm"></p>
@@ -184,6 +211,19 @@ textarea{width:100%;min-height:120px;font:inherit;font-size:14px;border-radius:1
 </section>
 
 <section id="v-test" class="wrap hide">
+<h2>연습하기</h2>
+<div class="card">
+<div class="two">
+<div><label class="mut" for="pk">세는 방식</label><select id="pk"><option value="push">카메라 · 팔굽혀펴기</option><option value="sit">카메라 · 윗몸일으키기</option><option value="tap">화면 눌러서 세기</option></select></div>
+<div><label class="mut" for="pt">저장할 종목</label><select id="pt"></select></div>
+<div><label class="mut" for="pl">제한 시간(초) · 0이면 없음</label><input id="pl" type="number" inputmode="numeric" value="0"></div>
+<div><label class="mut" for="pf">카메라</label><select id="pf"><option value="user">앞 카메라</option><option value="environment">뒤 카메라</option></select></div>
+</div>
+<div class="two" style="margin-top:10px"><button class="pri" id="pgo">시작</button><button id="psave" disabled>기록 저장</button></div>
+<p class="mut" id="pmsg">카메라 방식은 휴대폰을 옆에 세워 두고 몸 전체가 옆모습으로 보이게 하세요. 처음에는 모델을 내려받느라 10초쯤 걸려요.</p>
+<div class="cam hide" id="cam"><video id="pv" playsinline muted></video><canvas id="pc"></canvas><div class="hud"><b id="pcnt">0</b><span id="ptm"></span></div><div class="msg" id="pform">준비</div></div>
+<button id="tap" class="hide">0</button>
+</div>
 <h2>체력검정 기록</h2>
 <p class="mut" style="margin-top:-4px">종목과 목표는 설정 탭에서 바꿀 수 있어요. 공식 기준은 소속 관서 공지를 확인하세요.</p>
 <div id="tests"></div>
@@ -220,6 +260,10 @@ textarea{width:100%;min-height:120px;font:inherit;font-size:14px;border-radius:1
 <div class="tg"><span>10초 전 · 3초 카운트다운 소리</span><input type="checkbox" id="o_cd"></div>
 <div class="tg"><span>음성 안내</span><input type="checkbox" id="o_vo"></div>
 <div class="tg"><span>큰 글씨</span><input type="checkbox" id="o_bg"></div>
+<div class="tg"><span>운동 중 화면 꺼짐 방지</span><input type="checkbox" id="o_wl"></div>
+<div class="tg"><span>단계 바뀔 때 진동</span><input type="checkbox" id="o_vb"></div>
+<div class="tg"><span>다른 화면을 볼 때 단계 알림</span><input type="checkbox" id="o_nt"></div>
+<p class="mut" id="ntm"></p>
 <label class="f">테마</label>
 <div class="seg" id="thm"><button data-t="">자동</button><button data-t="light">밝게</button><button data-t="dark">어둡게</button></div>
 <button id="vt" style="width:100%;margin-top:10px">소리 · 음성 테스트</button>
@@ -388,9 +432,9 @@ function fallbackSay(t){try{speechSynthesis.cancel();const u=new SpeechSynthesis
 function announce(){const s=steps[cur];if(!s)return;say(s.str?`${s.n}, 30초`:`${s.n}. 경사 ${s.inc}퍼센트, 속도 ${s.spd}`)}
 function next(){
  cur++;lastS=-1;
- if(cur>=steps.length){stop();beep(660,.4);setTimeout(()=>beep(990,.5),450);say('운동 완료. 수고하셨습니다.');record();draw();return}
+ if(cur>=steps.length){stop();beep(660,.4);setTimeout(()=>beep(990,.5),450);say('운동 완료. 수고하셨습니다.');vib([400,150,400]);if(O().nt&&document.hidden)notify('운동 완료! 힘든 정도를 기록해 주세요.');record();draw();return}
  left=steps[cur].sec;end=Date.now()+left*1000;beep();setTimeout(()=>beep(),250);announce();
- try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+ vib([200,100,200]);if(O().nt&&document.hidden){const z=steps[cur];notify(z.str?z.n:`${z.n} · 경사 ${z.inc}% · ${z.spd}km/h`)}
  draw();
 }
 function loop(){left=(end-Date.now())/1000;const sec=Math.ceil(left);
@@ -400,9 +444,9 @@ function start(){
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
  if(cur>=steps.length)build();if(!steps.length)return;
  if(cur===0&&left===steps[0].sec)announce();
- run=true;end=Date.now()+left*1000;tick=setInterval(loop,250);draw();
+ run=true;end=Date.now()+left*1000;tick=setInterval(loop,250);draw();wlOn();
 }
-function stop(){run=false;clearInterval(tick)}
+function stop(){run=false;clearInterval(tick);if(!camOn)wlOff()}
 function record(){
  const s=sessions()[si],mainMin=Math.round(steps.filter(x=>x.m).reduce((a,x)=>a+x.sec,0)/60);
  lastLog={id:'L'+Date.now(),d:today(),w:wk,n:s.n,min:mainMin||s.min,kc:Math.round(totK()),km:r1(totD())};
@@ -596,7 +640,7 @@ const opts=(id,a,b,s,v,suf='')=>{const o=[];for(let x=a;x<=b+1e-9;x=r1(x+s))o.pu
 function setView(){
  const o=O();$('kg').value=o.kg;$('gw').value=S.meta.gw;$('sd').value=S.meta.start;
  opts('io',-4,4,1,o.io,'%');opts('so',-1,1,0.1,o.so,' ');opts('wu',0,10,1,o.wu);opts('cd',0,10,1,o.cd);$('gl').value=o.gl;
- $('o_cd').checked=o.cdn;$('o_vo').checked=o.vo;$('o_bg').checked=o.big;$('o_st').checked=o.st;
+ $('o_cd').checked=o.cdn;$('o_vo').checked=o.vo;$('o_bg').checked=o.big;$('o_st').checked=o.st;$('o_wl').checked=o.wl!==false;$('o_vb').checked=o.vib!==false;$('o_nt').checked=!!o.nt;
  [...$('thm').children].forEach(b=>b.classList.toggle('on',b.dataset.t===o.th));
  C=S.custom.map(x=>({...x}));T=S.tdefs.map(x=>({...x}));edC();edT();
  $('dset').value=S.ditems.join(', ');
@@ -637,7 +681,7 @@ $('ad').onclick=()=>{record();$('ad').textContent='기록했어요';setTimeout((
 function renderAll(keepRun){
  applyLook();
  if(!run&&!keepRun){fillRun();build()}else fillRun();
- week();diet();tip();
+ week();diet();tip();dash();photos();pracOpts();
  if(!$('v-log').classList.contains('hide')){body();cal();logView();badges()}
  tests();
  if(!document.activeElement||!$('v-set').contains(document.activeElement))setView();
@@ -649,9 +693,144 @@ document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>scr
 $('fs').onclick=()=>{try{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen().catch(()=>{$('fs').textContent='지원 안 됨'})}catch(e){$('fs').textContent='지원 안 됨'}};
 document.addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'나가기':'전체 화면'});
 
+
+/* ---------- 화면 꺼짐 방지 · 진동 · 알림 ---------- */
+let WL=null,camOn=false;
+async function wlOn(){if(O().wl===false||WL)return;try{WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}catch(e){}}
+function wlOff(){try{WL&&WL.release()}catch(e){}WL=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(run||camOn))wlOn()});
+function vib(p){if(O().vib===false)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function notify(t){try{if(Notification.permission!=='granted')return;navigator.serviceWorker.ready.then(r=>r.showNotification('러닝머신 8주 루틴',{body:t,icon:'icon-192.png',tag:'tm8',renotify:true})).catch(()=>{})}catch(e){}}
+$('o_wl').onchange=e=>setO('wl',e.target.checked);$('o_vb').onchange=e=>setO('vib',e.target.checked);
+$('o_nt').onchange=e=>{if(!e.target.checked)return setO('nt',false);
+ if(!('Notification' in window)){e.target.checked=false;$('ntm').textContent='이 브라우저는 알림을 지원하지 않아요.';return}
+ Notification.requestPermission().then(p=>{setO('nt',p==='granted');$('ntm').textContent=p==='granted'?'알림을 켰어요. 운동 중 다른 앱을 봐도 단계가 바뀌면 알려줘요.':'알림이 차단됐어요. 휴대폰 설정 > 앱 > 크롬 > 알림에서 허용할 수 있어요.'})};
+
+/* ---------- 첫 화면 요약 ---------- */
+function dash(){
+ const s=sessions()[si]||{},doneToday=S.log.some(x=>x.d===today()),wm=weekMin(),g=goal(),stk=streak(new Set(S.log.map(x=>x.d)));
+ const B=bodySorted().filter(b=>b.w),lw=B.length?B[B.length-1].w:null;
+ $('dash').innerHTML=`<div class="w"><div><span>오늘</span><b>${esc(s.n||'-')}</b></div><b class="${doneToday?'ok':''}">${doneToday?'완료':'아직'}</b></div>
+ <div><b>${wm}<small style="font-size:.7rem">/${g}분</small></b><span>이번 주</span></div><div><b>${stk}일</b><span>연속 운동</span></div><div><b>${lw?esc(lw)+'kg':'-'}</b><span>최근 체중</span></div>`;
+}
+
+/* ---------- 식단 사진 (IndexedDB) ---------- */
+let IDB=null;
+function idb(){return IDB||(IDB=new Promise((ok,no)=>{try{const r=indexedDB.open('tm8-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))}
+async function pAll(){const db=await idb();return new Promise(ok=>{const q=db.transaction('p').objectStore('p').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})}
+async function pPut(v){const db=await idb();return new Promise(ok=>{const t=db.transaction('p','readwrite');t.objectStore('p').put(v);t.oncomplete=ok;t.onerror=ok})}
+async function pDel(id){const db=await idb();return new Promise(ok=>{const t=db.transaction('p','readwrite');t.objectStore('p').delete(id);t.oncomplete=ok;t.onerror=ok})}
+function shrink(file){return new Promise(ok=>{const im=new Image();im.onload=()=>{const m=800,sc=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*sc;c.height=im.height*sc;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>ok(b),'image/jpeg',.8);URL.revokeObjectURL(im.src)};im.onerror=()=>ok(null);im.src=URL.createObjectURL(file)})}
+let urls=[];
+async function photos(){
+ let all=[];try{all=await pAll()}catch(e){$('fpl').innerHTML='<p class="mut">이 브라우저에서는 사진 저장을 쓸 수 없어요.</p>';return}
+ urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
+ const th=x=>{const u=URL.createObjectURL(x.b);urls.push(u);return `<div><img src="${u}" alt="${esc(x.d)} 식단 사진"><button data-pid="${esc(x.id)}" aria-label="사진 삭제">✕</button></div>`};
+ $('fpl').innerHTML=all.filter(x=>x.d===today()).map(th).join('');
+ const days=[];for(let k=0;k<7;k++){const d=new Date();d.setDate(d.getDate()-k);days.push(ds(d))}
+ $('fgal').innerHTML=days.map(d=>{const a=all.filter(x=>x.d===d);return a.length?`<p class="mut" style="margin:12px 0 0">${esc(d)} · ${a.length}장</p><div class="thumbs">${a.map(th).join('')}</div>`:''}).join('')||'<p class="mut">최근 7일 사진이 없어요.</p>';
+}
+$('fph').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const b=await shrink(f);if(!b)return;await pPut({id:'P'+Date.now(),d:today(),b});photos()};
+document.addEventListener('click',async e=>{const id=e.target.dataset&&e.target.dataset.pid;if(!id)return;await pDel(id);photos()});
+
+/* ---------- 월간 리포트 ---------- */
+$('mrep').onclick=async()=>{
+ await (document.fonts&&document.fonts.ready);
+ const n=new Date(),y=n.getFullYear(),m=n.getMonth(),L=S.log.filter(z=>{const q=pd(z.d);return q.getFullYear()===y&&q.getMonth()===m});
+ const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');const F=(w,s)=>`${w} ${s}px "Noto Sans KR", sans-serif`;
+ x.fillStyle='#1b1b1b';x.fillRect(0,0,1080,1350);x.fillStyle='#ff5a1f';x.fillRect(0,0,1080,16);
+ x.fillStyle='#fff';x.font=F(900,64);x.fillText(`${y}년 ${m+1}월 운동 리포트`,72,150);
+ const mins=L.reduce((a,b)=>a+(+b.min||0),0),days=new Set(L.map(z=>z.d)).size,kc=L.reduce((a,b)=>a+(+b.kc||0),0),km=r1(L.reduce((a,b)=>a+(+b.km||0),0));
+ x.fillStyle='#ff5a1f';x.font=F(900,170);x.fillText(String(mins),72,380);const tw=x.measureText(String(mins)).width;x.fillStyle='#fff';x.font=F(700,48);x.fillText('분 운동',72+tw+20,380);
+ const dim=new Date(y,m+1,0).getDate(),set=new Set(L.map(z=>z.d)),cw=936/7;
+ for(let d=1;d<=dim;d++){const i=d-1,cx=72+(i%7)*cw,cy=430+Math.floor(i/7)*62;x.fillStyle=set.has(ds(new Date(y,m,d)))?'#ff5a1f':'#2a2a2a';x.fillRect(cx+4,cy,cw-8,52);x.fillStyle='#fff';x.font=F(700,24);x.fillText(String(d),cx+16,cy+35)}
+ const B=bodySorted().filter(b=>b.w&&pd(b.d).getMonth()===m&&pd(b.d).getFullYear()===y),bl=B.length>1?r1(B[B.length-1].w-B[0].w):null;
+ const T=S.test.filter(z=>{const q=pd(z.d);return q.getFullYear()===y&&q.getMonth()===m});
+ const cards=[['운동한 날',days+'일'],['소모 칼로리(추정)',kc+'kcal'],['거리(추정)',km+'km'],['이달 체중 변화',bl===null?'-':(bl>0?'+':'')+bl+'kg'],['체력검정 연습',T.length+'회'],['현재 체중',B.length?B[B.length-1].w+'kg':'-']];
+ cards.forEach(([t,v],i)=>{const cx=72+(i%2)*478,cy=800+Math.floor(i/2)*150;x.fillStyle='#2a2a2a';x.fillRect(cx,cy,458,132);x.fillStyle='#bdbdbd';x.font=F(700,28);x.fillText(t,cx+28,cy+48);x.fillStyle='#fff';x.font=F(900,52);x.fillText(v,cx+28,cy+108)});
+ x.fillStyle='#8a8a8a';x.font=F(400,26);x.fillText('칼로리와 거리는 러닝머신 설정값으로 계산한 추정치예요.',72,1300);
+ c.toBlob(async b=>{if(!b)return;await save(`월간리포트_${y}-${m+1}.png`,b);const im=$('rimg');im.src=URL.createObjectURL(b);im.classList.remove('hide')},'image/png');
+};
+
+/* ---------- 연습하기: 카메라 횟수 세기 · 화면 눌러 세기 ---------- */
+const MPV='1.2.3',MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+let PL=null,stream=null,raf=0,cnt=0,pEnd=0,pTick=null,phase='up',minA=180,hist=[],lastT=-1;
+function pracOpts(){const v=$('pt').value;$('pt').innerHTML=S.tdefs.map((t,i)=>`<option value="${i}">${esc(t.n)} (${esc(t.u)})</option>`).join('');if(v&&S.tdefs[+v])$('pt').value=v;
+ const k=$('pk').value;if(!v){const i=S.tdefs.findIndex(t=>k==='sit'?/윗몸/.test(t.n):/팔굽/.test(t.n));if(i>=0)$('pt').value=i}}
+$('pk').onchange=()=>{const k=$('pk').value,i=S.tdefs.findIndex(t=>k==='sit'?/윗몸/.test(t.n):/팔굽/.test(t.n));if(i>=0)$('pt').value=i;$('pf').disabled=k==='tap'};
+const ang=(a,b,c)=>{const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];const d=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)||1);return Math.acos(Math.max(-1,Math.min(1,d)))*180/Math.PI};
+function setCnt(n){cnt=n;$('pcnt').textContent=n;$('tap').textContent=n}
+function pMsg(t){$('pform').textContent=t}
+async function loadPL(){
+ if(PL)return PL;$('pmsg').textContent='자세 인식 모델을 불러오는 중…';
+ const V=await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MPV}/vision_bundle.mjs`);
+ const fs=await V.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MPV}/wasm`);
+ const mk=d=>V.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numPoses:1});
+ try{PL=await mk('GPU')}catch(e){PL=await mk('CPU')}
+ return PL;
+}
+function frame(){
+ const v=$('pv'),c=$('pc');if(!camOn)return;
+ if(v.readyState>=2&&v.currentTime!==lastT){lastT=v.currentTime;
+  const W=v.videoWidth,H=v.videoHeight;if(c.width!==W){c.width=W;c.height=H}
+  const r=PL.detectForVideo(v,performance.now()),g=c.getContext('2d');g.clearRect(0,0,W,H);
+  const L=r.landmarks&&r.landmarks[0];
+  if(!L){pMsg('몸이 보이지 않아요. 휴대폰과 거리를 두세요.')}else{
+   const P=i=>({x:L[i].x*W,y:L[i].y*H,v:L[i].visibility??1});
+   const vis=a=>a.reduce((s,i)=>s+(L[i].visibility??1),0);
+   const sd=vis([11,13,15,23,25,27])>=vis([12,14,16,24,26,28])?[11,13,15,23,25,27]:[12,14,16,24,26,28];
+   const [sh,el,wr,hp,kn,an]=sd.map(P);
+   g.strokeStyle='#ff5a1f';g.lineWidth=Math.max(4,W/120);g.lineCap='round';g.beginPath();[[sh,el],[el,wr],[sh,hp],[hp,kn],[kn,an]].forEach(([a,b])=>{g.moveTo(a.x,a.y);g.lineTo(b.x,b.y)});g.stroke();
+   g.fillStyle='#fff';[sh,el,wr,hp,kn,an].forEach(p=>{g.beginPath();g.arc(p.x,p.y,W/80,0,7);g.fill()});
+   const k=$('pk').value;let a,body=null;
+   if(k==='push'){a=ang(sh,el,wr);body=ang(sh,hp,an)}else a=ang(sh,hp,kn);
+   hist.push(a);if(hist.length>4)hist.shift();a=hist.reduce((x,y)=>x+y,0)/hist.length;minA=Math.min(minA,a);
+   if(k==='push'){
+    if(a<90)phase='down';
+    if(a>155){if(phase==='down'){setCnt(cnt+1);beep(990,.08);vib(40);pMsg('좋아요!')}else if(minA<130)pMsg('조금 더 깊게 내려가세요 (팔꿈치 90도)');phase='up';minA=180}
+    if(body!==null&&body<150)pMsg('몸을 일직선으로 유지하세요 (허리·엉덩이)');
+   }else{
+    if(a>115){if(phase==='top')phase='down';else phase='down'}
+    if(a<75&&phase==='down'){setCnt(cnt+1);beep(990,.08);vib(40);phase='top';minA=180;pMsg('좋아요!')}
+    else if(a>115&&minA<105&&minA>=75){pMsg('조금 더 올라오세요');minA=180}
+   }
+  }}
+ raf=requestAnimationFrame(frame);
+}
+function pTimer(){const l=+$('pl').value||0;if(!l){$('ptm').textContent='';return}
+ pEnd=Date.now()+l*1000;clearInterval(pTick);let last=-1;
+ pTick=setInterval(()=>{const s=Math.ceil((pEnd-Date.now())/1000);$('ptm').textContent=s>0?fmt(s):'끝';if(s!==last){last=s;if(s<=3&&s>=1)beep(500,.1)}if(s<=0){beep(660,.4);vib([300,100,300]);pStop(true)}},200)}
+async function pStart(){
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+ setCnt(0);phase='up';minA=180;hist=[];$('psave').disabled=true;$('pgo').textContent='멈추기';
+ const k=$('pk').value;
+ if(k==='tap'){$('tap').classList.remove('hide');$('cam').classList.add('hide');camOn=true;wlOn();pTimer();$('pmsg').textContent='큰 버튼을 한 번 할 때마다 누르세요.';return}
+ try{
+  await loadPL();
+  const fm=$('pf').value;stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:fm,width:{ideal:640},height:{ideal:480}},audio:false});
+  const v=$('pv');v.srcObject=stream;await v.play();
+  $('cam').classList.remove('hide');$('cam').classList.toggle('mir',fm==='user');$('tap').classList.add('hide');
+  camOn=true;wlOn();lastT=-1;pMsg(k==='push'?'옆모습으로 엎드려 시작하세요':'옆모습으로 누워 시작하세요');$('pmsg').textContent='자세를 인식하는 중이에요. 화면은 이 휴대폰에서만 처리되고 저장되지 않아요.';
+  pTimer();frame();
+ }catch(e){$('pmsg').textContent=(e&&e.name==='NotAllowedError')?'카메라 권한이 거부됐어요. 크롬 설정 > 사이트 설정 > 카메라에서 허용해 주세요.':'카메라나 자세 인식을 시작하지 못했어요. 인터넷 연결을 확인하거나 "화면 눌러서 세기"를 쓰세요.';pStop(false)}
+}
+function pStop(done){
+ camOn=false;cancelAnimationFrame(raf);clearInterval(pTick);
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ if(!run)wlOff();
+ $('pgo').textContent='시작';$('psave').disabled=!cnt;
+ if(done!==undefined&&cnt)$('pmsg').textContent=`${cnt}회 했어요. "기록 저장"을 누르면 체력검정 기록에 남아요.`;
+ $('cam').classList.add('hide');$('tap').classList.add('hide');
+}
+$('pgo').onclick=()=>camOn?pStop(true):pStart();
+$('tap').onclick=()=>{setCnt(cnt+1);vib(30);beep(880,.05)};
+$('psave').onclick=()=>{const t=S.tdefs[+$('pt').value];if(!t||!cnt)return;put('test',{id:'T'+Date.now(),d:today(),n:t.n,u:t.u,v:cnt});$('psave').disabled=true;$('pmsg').textContent=`${t.n} ${cnt}${t.u} 저장했어요.`;tests()};
+
+/* ---------- 업데이트 알림 ---------- */
+$('updb').onclick=()=>location.reload();
+
 wk=autoWeek()||ls.get('tm8-wk',S.wk||ls.get('tm8-week',1));
 renderAll(false);route();
-
 /* ---------- 기능 연결 ---------- */
 if(window.claude&&claude.use){
  connect();
@@ -664,7 +843,9 @@ if(window.claude&&claude.use){
   d.onState(({state})=>{const on=state==='listening';$('mic').dataset.on=on?'1':'';if(!on)delete $('mic').dataset.on;$('mic').textContent=on?'듣는 중 · 누르면 멈춤':'말로 입력하기 ("체중 83.2 허리 95")'});
  }).catch(()=>{});
 }else{syncMsg('이 휴대폰에 저장 중');$('coachbox').classList.add('hide')}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.register('sw.js').then(r=>{r.update().catch(()=>{});r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='activated'&&had)$('upd').classList.remove('hide')})})}).catch(()=>{});}
+dash();photos();pracOpts();
 $('bk').onclick=()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});save(`러닝머신_백업_${today()}.json`,b).then(ok=>{$('bkm').textContent=ok?'백업 파일을 저장했어요. 휴대폰을 바꾸거나 앱을 지우기 전에 보관하세요.':'저장하지 못했어요.'})};
 $('rf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.log))throw 0;S={...blank(),...d};ls.set('tm8-v2',S);renderAll(false);$('bkm').textContent=`불러왔어요. 운동 기록 ${S.log.length}개.`}catch(x){$('bkm').textContent='백업 파일이 아니에요.'}};r.readAsText(f)};
 }

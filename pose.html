@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>자세 분석</title>
+<meta name="claude:search" content="카메라나 영상으로 몸의 관절을 실시간 인식해 팔굽혀펴기, 윗몸일으키기, 스쿼트 횟수를 세고 자세를 알려주는 운동 자세 분석 화면이다. 관절 각도를 보여주는 자유 동작 모드와 찍어 둔 영상 분석도 된다. 홈트레이닝 카운터 앱과 비슷하다.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow:hidden}
+button,select{font:inherit;font-size:16px;min-height:46px;border:0;border-radius:14px;font-weight:700;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid #ff5a1f;outline-offset:2px}
+#stage{position:fixed;inset:0}
+#v,#c{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#stage.mir #v,#stage.mir #c{transform:scaleX(-1)}
+#top{position:fixed;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:linear-gradient(#000c,#0000)}
+#top a{color:#fff;text-decoration:none;font-weight:700;background:#ffffff22;border-radius:12px;padding:8px 12px}
+#cnt{font-size:5rem;font-weight:900;line-height:.9;text-align:right;text-shadow:0 2px 8px #000}
+#cnt small{display:block;font-size:.9rem;font-weight:700;color:#ffb08f}
+#tmr{font-size:1.6rem;font-weight:900}
+#msg{position:fixed;left:14px;right:14px;top:40%;text-align:center;font-size:1.3rem;font-weight:900;text-shadow:0 2px 8px #000;pointer-events:none}
+#ang{position:fixed;left:14px;top:calc(70px + env(safe-area-inset-top));font-size:.95rem;font-weight:700;text-shadow:0 1px 4px #000;line-height:1.6}
+#bot{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000d 30%);display:grid;gap:8px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+select{background:#2a2a2a;color:#fff;padding:0 10px;width:100%;border:1px solid #444}
+.b{background:#2a2a2a;color:#fff}.go{background:#ff5a1f;color:#fff}
+#file{display:none}
+#res{position:fixed;inset:0;background:#000e;display:flex;align-items:center;justify-content:center;padding:20px}
+#res .box{background:#1b1b1b;border-radius:20px;padding:22px;max-width:420px;width:100%}
+#res h2{margin:0 0 8px;font-size:1.4rem}#res b{font-size:3rem;font-weight:900;color:#ff5a1f}
+#res ul{padding-left:18px;color:#ccc;font-size:.95rem}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas></div>
+<div id="top"><a href="./#test">← 앱으로</a><div id="tmr"></div><div id="cnt">0<small id="lbl">팔굽혀펴기</small></div></div>
+<div id="ang"></div>
+<div id="msg">시작을 누르세요</div>
+<div id="bot">
+<div class="row">
+<select id="mode" aria-label="종목"><option value="push">팔굽혀펴기</option><option value="sit">윗몸일으키기</option><option value="squat">스쿼트</option><option value="free">자유 동작(각도)</option></select>
+<select id="lim" aria-label="제한 시간"><option value="0">시간 제한 없음</option><option value="30">30초</option><option value="60">1분</option><option value="120">2분</option><option value="180">3분</option></select>
+<select id="fac" aria-label="카메라"><option value="user">앞 카메라</option><option value="environment">뒤 카메라</option></select>
+</div>
+<div class="row">
+<button class="go" id="go">카메라 시작</button>
+<button class="b" id="vid">영상 분석</button>
+<button class="b" id="voice">숫자 읽기 끔</button>
+</div>
+<input type="file" id="file" accept="video/*">
+</div>
+<div id="res" class="hide"><div class="box"><h2 id="rt">결과</h2><b id="rc">0회</b><ul id="rl"></ul>
+<div class="row" style="grid-template-columns:1fr 1fr"><button class="go" id="save">기록 저장</button><button class="b" id="close">닫기</button></div><p id="rm" style="color:#aaa;font-size:.85rem"></p></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const MPV='1.2.3',MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const NAMES={push:'팔굽혀펴기',sit:'윗몸일으키기',squat:'스쿼트',free:'자유 동작'};
+let V=null,PL=null,stream=null,raf=0,on=false,src='cam',cnt=0,phase='up',minA=180,hist=[],lastT=-1,endAt=0,ac=null,WL=null,voice=false,issues={},reps=[],repStart=0;
+const ang=(a,b,c)=>{const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];const d=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)||1);return Math.acos(Math.max(-1,Math.min(1,d)))*180/Math.PI};
+function beep(f=990,d=.08){try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function say(t){if(!voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.2;speechSynthesis.speak(u)}catch(e){}}
+function msg(t){$('msg').textContent=t}
+function warn(t){issues[t]=(issues[t]||0)+1;msg(t)}
+function setCnt(n){cnt=n;$('cnt').firstChild.nodeValue=n}
+function rep(){const now=performance.now();reps.push(now-repStart);repStart=now;setCnt(cnt+1);beep();try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}say(String(cnt));msg('좋아요!')}
+async function wl(onOff){try{if(onOff&&!WL){WL=await navigator.wakeLock.request('screen')}else if(!onOff&&WL){WL.release();WL=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&on){WL=null;wl(true)}});
+
+async function load(){
+ if(PL)return;msg('자세 인식 모델을 불러오는 중… (처음 한 번 10초쯤)');
+ V=await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MPV}/vision_bundle.mjs`);
+ const fs=await V.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MPV}/wasm`);
+ const mk=d=>V.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numPoses:1});
+ try{PL=await mk('GPU')}catch(e){PL=await mk('CPU')}
+}
+function reset(){setCnt(0);phase='up';minA=180;hist=[];issues={};reps=[];repStart=performance.now();lastT=-1}
+function analyze(L,W,H,g){
+ const P=i=>({x:L[i].x*W,y:L[i].y*H});
+ // 전체 관절 그리기
+ g.lineWidth=Math.max(3,W/160);g.strokeStyle='#ffffffaa';g.beginPath();
+ (V.PoseLandmarker.POSE_CONNECTIONS||[]).forEach(({start,end})=>{if(start<11||end<11)return;const a=P(start),b=P(end);g.moveTo(a.x,a.y);g.lineTo(b.x,b.y)});g.stroke();
+ g.fillStyle='#ff5a1f';for(let i=11;i<33;i++){const p=P(i);g.beginPath();g.arc(p.x,p.y,W/110,0,7);g.fill()}
+ const vis=a=>a.reduce((s,i)=>s+(L[i].visibility??1),0);
+ const S=vis([11,13,15,23,25,27])>=vis([12,14,16,24,26,28])?[11,13,15,23,25,27]:[12,14,16,24,26,28];
+ const [sh,el,wr,hp,kn,an]=S.map(P);
+ const m=$('mode').value;
+ const elbowL=ang(P(11),P(13),P(15)),elbowR=ang(P(12),P(14),P(16)),kneeL=ang(P(23),P(25),P(27)),kneeR=ang(P(24),P(26),P(28)),hipL=ang(P(11),P(23),P(25)),hipR=ang(P(12),P(24),P(26));
+ $('ang').innerHTML=`팔꿈치 ${Math.round(elbowL)}° / ${Math.round(elbowR)}°<br>무릎 ${Math.round(kneeL)}° / ${Math.round(kneeR)}°<br>엉덩이 ${Math.round(hipL)}° / ${Math.round(hipR)}°`;
+ if(m==='free'){msg('');return}
+ let a;
+ if(m==='push')a=ang(sh,el,wr);else if(m==='sit')a=ang(sh,hp,kn);else a=ang(hp,kn,an);
+ hist.push(a);if(hist.length>4)hist.shift();a=hist.reduce((x,y)=>x+y,0)/hist.length;minA=Math.min(minA,a);
+ if(m==='push'){
+  const body=ang(sh,hp,an);
+  if(a<90)phase='down';
+  if(a>155){if(phase==='down')rep();else if(minA<130)warn('더 깊게 내려가세요 (팔꿈치 90도)');phase='up';minA=180}
+  if(body<150)warn('몸을 일직선으로 (허리·엉덩이)');
+ }else if(m==='sit'){
+  if(a>115)phase='down';
+  if(a<75&&phase==='down'){rep();phase='top';minA=180}
+  else if(a>115&&minA<105&&minA>=75){warn('조금 더 올라오세요');minA=180}
+ }else{
+  if(a<100)phase='down';
+  if(a>160){if(phase==='down')rep();else if(minA<135)warn('더 앉으세요 (허벅지가 바닥과 평행)');phase='up';minA=180}
+  const lean=ang({x:sh.x,y:sh.y},hp,{x:hp.x,y:hp.y-100});if(phase==='down'&&lean>55)warn('상체를 덜 숙이세요');
+ }
+}
+function loop(){
+ if(!on)return;
+ const v=$('v'),c=$('c');
+ if(v.readyState>=2&&v.currentTime!==lastT){lastT=v.currentTime;
+  const W=v.videoWidth,H=v.videoHeight;if(c.width!==W){c.width=W;c.height=H}
+  const ts=src==='file'?v.currentTime*1000:performance.now();
+  const r=PL.detectForVideo(v,ts),g=c.getContext('2d');g.clearRect(0,0,W,H);
+  const L=r.landmarks&&r.landmarks[0];if(L)analyze(L,W,H,g);else msg('몸이 보이지 않아요. 더 멀리 떨어지세요');
+ }
+ if(endAt){const s=Math.ceil((endAt-Date.now())/1000);$('tmr').textContent=s>0?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'끝';if(s<=0){beep(660,.4);finish();return}}
+ if(src==='file'&&v.ended){finish();return}
+ raf=requestAnimationFrame(loop);
+}
+async function startCam(){
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+ $('go').disabled=true;
+ try{
+  await load();
+  const fm=$('fac').value;stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:fm,width:{ideal:720},height:{ideal:1280}},audio:false});
+  const v=$('v');v.srcObject=stream;v.src='';v.loop=false;await v.play();
+  $('stage').classList.toggle('mir',fm==='user');src='cam';reset();on=true;wl(true);
+  const l=+$('lim').value;endAt=l?Date.now()+l*1000:0;$('tmr').textContent='';
+  msg($('mode').value==='free'?'':'옆모습이 보이게 서서 시작하세요');$('go').textContent='멈추기';loop();
+ }catch(e){msg(e&&e.name==='NotAllowedError'?'카메라 권한을 허용해 주세요 (크롬 설정 > 사이트 설정 > 카메라)':'시작하지 못했어요. 인터넷 연결을 확인하세요')}
+ $('go').disabled=false;
+}
+async function startFile(f){
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+ try{
+  await load();stopStream();
+  const v=$('v');v.srcObject=null;v.src=URL.createObjectURL(f);v.loop=false;v.playbackRate=1;
+  await v.play();$('stage').classList.remove('mir');src='file';reset();on=true;endAt=0;$('tmr').textContent='영상';$('go').textContent='멈추기';loop();
+ }catch(e){msg('영상을 열지 못했어요. 다른 영상으로 해보세요')}
+}
+function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function finish(){
+ on=false;cancelAnimationFrame(raf);stopStream();try{$('v').pause()}catch(e){}wl(false);$('go').textContent='카메라 시작';
+ const m=$('mode').value;if(m==='free'){msg('');return}
+ const avg=reps.length>1?(reps.slice(1).reduce((a,b)=>a+b,0)/(reps.length-1)/1000):null;
+ $('rt').textContent=NAMES[m]+' 결과';$('rc').textContent=cnt+'회';
+ const it=Object.entries(issues).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`<li>${k} (${v}번 감지)</li>`).join('');
+ $('rl').innerHTML=(avg?`<li>1회 평균 ${avg.toFixed(1)}초</li>`:'')+(it||'<li>자세 경고 없음</li>');
+ $('rm').textContent='';$('save').disabled=!cnt;$('res').classList.remove('hide');msg('');
+}
+$('go').onclick=()=>on?finish():startCam();
+$('vid').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)startFile(f)};
+$('voice').onclick=()=>{voice=!voice;$('voice').textContent=voice?'숫자 읽기 켬':'숫자 읽기 끔';if(voice)say('숫자를 읽어줄게요')};
+$('mode').onchange=()=>{$('lbl').textContent=NAMES[$('mode').value];reset();$('ang').innerHTML=''};
+$('close').onclick=()=>$('res').classList.add('hide');
+$('save').onclick=()=>{
+ try{const S=JSON.parse(localStorage.getItem('tm8-v2')||'null')||{log:[],body:[],test:[],diet:{}};S.test=S.test||[];
+  const d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  S.test.unshift({id:'T'+Date.now(),d:ds,n:NAMES[$('mode').value],u:'회',v:cnt});localStorage.setItem('tm8-v2',JSON.stringify(S));
+  $('rm').textContent='체력검정 기록에 저장했어요.';$('save').disabled=true}catch(e){$('rm').textContent='저장하지 못했어요.'}
+};
+const q=location.hash.slice(1);if(NAMES[q]){$('mode').value=q;$('lbl').textContent=NAMES[q]}
+}
+</script>
+</body>
+</html>

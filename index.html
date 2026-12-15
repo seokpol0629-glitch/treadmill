@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>러닝머신 8주 루틴</title>
 <meta name="claude:search" content="러닝머신 8주 감량 루틴 운동 타이머 앱이다. 단계별 경사와 속도를 큰 글씨와 음성으로 안내하고, 운동 후 힘든 정도를 남기면 강도 조절을 제안하며, AI 코치가 주간 기록을 분석해 준다. 체중과 허리둘레 그래프, 목표 체중 예상 도달일, 운동 달력, 배지, 체력검정 기록, 식단 체크를 계정에 저장해 여러 기기에서 본다. 인터벌 타이머와 운동 일지를 합친 피트니스 앱과 비슷하다.">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1b1b1b">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -47,25 +48,45 @@ nav a.on{color:#fff;background:#2c2c2c}nav a.on svg{stroke:var(--acc)}
 <style>
 #vc{position:fixed;inset:0;z-index:50;background:#000;color:#fff}
 #vcC{position:absolute;inset:0;width:100%;height:100%}
-#vc .t{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;display:flex;justify-content:space-between;gap:8px;text-shadow:0 2px 6px #000a}
-#vc .t b{font-size:2.6rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
-#vc .t span{display:block;font-size:.85rem;font-weight:700}
+#vc3{position:absolute;inset:0}
+#vcFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#vcCh{position:absolute;right:10px;top:calc(168px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px}
+#vcCh button{min-height:40px;padding:0 12px;color:#fff;font-size:.8rem;border-radius:12px}
+#vcCh button.off{opacity:.5}
+#vcGh{position:absolute;left:10px;top:calc(168px + env(safe-area-inset-top));padding:8px 12px;font-size:.85rem;font-weight:900;color:#9fe7ff}
+.gl{background:rgba(12,14,22,.42);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.16);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+#vc .t{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#vc .t>div{padding:10px 14px}
+#vc .t b{font-size:2.3rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#vc .t span{display:block;font-size:.8rem;font-weight:700;color:#cfd6e6;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vc .r{text-align:right}
-#vcM{position:absolute;left:12px;right:12px;top:calc(92px + env(safe-area-inset-top));text-align:center;background:#0008;border-radius:12px;padding:6px 10px;font-weight:700;font-size:.9rem}
-#vcToast{position:absolute;left:0;right:0;top:38%;text-align:center;font-size:1.8rem;font-weight:900;color:#ffd54a;text-shadow:0 3px 10px #000;opacity:0;transition:opacity .4s}
-#vcMap{position:absolute;left:12px;bottom:calc(132px + env(safe-area-inset-bottom));width:120px;height:90px;background:#0007;border-radius:12px}
-#vc .sp{position:absolute;right:12px;bottom:calc(132px + env(safe-area-inset-bottom));background:#0007;border-radius:12px;padding:8px 12px;text-align:right}
-#vc .sp b{font-size:1.8rem;font-weight:900;line-height:1.1;display:block}
-#vc .bt{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;background:linear-gradient(#0000,#000c 40%)}
-#vc .bt button{background:#2a2a2acc;color:#fff;min-height:50px}#vc .bt #vcGo{background:var(--acc)}
+#vcPb{position:absolute;left:10px;right:10px;top:calc(100px + env(safe-area-inset-top));height:6px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}
+#vcPb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5a1f,#ffd54a);box-shadow:0 0 12px #ff8a3a}
+#vcM{position:absolute;left:10px;right:10px;top:calc(116px + env(safe-area-inset-top));padding:8px 12px;font-weight:700;font-size:.88rem;display:flex;align-items:center;gap:10px}
+#vcM .ic{flex:none;width:30px;height:30px;border-radius:50%;background:conic-gradient(#ffd54a var(--p,0%),rgba(255,255,255,.18) 0);display:grid;place-items:center}
+#vcM .ic::after{content:"";width:22px;height:22px;border-radius:50%;background:rgba(12,14,22,.8)}
+#vcToast{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:2rem;font-weight:900;color:#fff;text-shadow:0 0 18px #ff7a2a,0 3px 10px #000;opacity:0;transform:scale(.9);transition:opacity .35s,transform .35s;pointer-events:none}
+#vcCd{position:absolute;inset:0;display:grid;place-items:center;font-size:7rem;font-weight:900;color:#fff;text-shadow:0 0 30px #ff5a1f;pointer-events:none}
+#vcMap{position:absolute;left:10px;bottom:calc(84px + env(safe-area-inset-bottom));width:116px;height:116px}
+#vc .sp{position:absolute;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));padding:10px 14px;text-align:right;min-width:128px}
+#vc .sp b{font-size:2.4rem;font-weight:900;line-height:1;display:block;background:linear-gradient(180deg,#fff,#ffd3b8);-webkit-background-clip:text;background-clip:text;color:transparent}
+#vc .sp span{font-size:.8rem;font-weight:700;color:#cfd6e6}
+#vc .bt{position:absolute;left:0;right:0;bottom:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px}
+#vc .bt button{background:rgba(12,14,22,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.16);color:#fff;min-height:54px}
+#vc .bt #vcGo{background:linear-gradient(135deg,#ff7a2a,#ff3d6e);border:0;box-shadow:0 6px 20px rgba(255,80,60,.45)}
 </style>
 <div id="vc" class="hide" aria-label="가상 코스 달리기 화면">
-<canvas id="vcC"></canvas>
-<div class="t"><div><b id="vcT">00:00</b><span id="vcN">-</span></div><div class="r"><b id="vcD">0.00</b><span id="vcK">km</span></div></div>
-<div id="vcM"></div>
-<div id="vcToast"></div>
-<canvas id="vcMap" width="240" height="180"></canvas>
-<div class="sp"><b id="vcS">0</b><span id="vcI">km/h · 경사 0%</span></div>
+<canvas id="vcC"></canvas><div id="vc3"></div>
+<div class="t"><div class="gl"><b id="vcT">00:00</b><span id="vcN">-</span></div><div class="gl r"><b id="vcD">0.00</b><span id="vcK">km</span></div></div>
+<div id="vcPb"><i id="vcPbi"></i></div>
+<div id="vcM" class="gl"><span class="ic" id="vcMi"></span><span id="vcMt"></span></div>
+<canvas id="vcFx"></canvas>
+<div id="vcCh"><button class="gl" id="chMu">음악</button><button class="gl" id="chWe">맑음</button><button class="gl" id="chCh">응원</button></div>
+<div id="vcGh" class="gl hide"></div>
+<div id="vcToast"></div><div id="vcCd" class="hide"></div>
+<audio id="mus" loop></audio>
+<canvas id="vcMap" class="gl" width="232" height="232"></canvas>
+<div class="sp gl"><b id="vcS">0</b><span id="vcI">km/h · 경사 0%</span></div>
 <div class="bt"><button id="vcGo">시작</button><button id="vcSk">다음</button><button id="vcCo">코스</button><button id="vcX">닫기</button></div>
 </div>
 <style>
@@ -284,6 +305,17 @@ textarea{width:100%;min-height:120px;font:inherit;font-size:14px;border-radius:1
 <div class="tg"><span>정리운동 뒤 스트레칭 안내(3분)</span><input type="checkbox" id="o_st"></div>
 <div class="tg"><span>오늘 운동 자동 선택 (요일 추천 기준)</span><input type="checkbox" id="o_au"></div>
 <p class="mut">월·금 파워워킹, 화 인터벌, 목 존2, 토 HIIT(인터벌을 4주 이상 했을 때, 아니면 존2), 수·일 휴식. 직접 고르면 그날은 고른 운동이 유지돼요.</p>
+<h2>음악 · 응원 · 러너</h2>
+<div class="two">
+<div><label class="f" for="muM">운동 음악</label><select id="muM"><option value="off">끔</option><option value="beat">템포 맞춤 비트</option><option value="file">내 음악 파일</option></select></div>
+<div><label class="f" for="muV">음악 크기</label><select id="muV"><option value="0.25">작게</option><option value="0.5">보통</option><option value="0.8">크게</option></select></div>
+</div>
+<label class="fbtn" style="margin-top:10px">내 음악 파일 고르기 (mp3 등)<input id="muF" type="file" accept="audio/*" style="display:none"></label>
+<p class="mut" id="muN">파일은 앱을 열 때마다 다시 골라야 해요. 고른 파일은 이 휴대폰 밖으로 나가지 않아요.</p>
+<div class="tg"><span>응원 음성 (마지막 30초, km 돌파, 연속 성공 등)</span><input type="checkbox" id="o_ch"></div>
+<div class="tg"><span>고스트 러너 (지난 기록과 경쟁)</span><input type="checkbox" id="o_gh"></div>
+<label class="f" for="shirt">러너 옷 색깔 · 레벨이 오르면 열려요</label><select id="shirt"></select>
+<p class="mut" id="lvInfo"></p>
 <h2>알림 · 화면</h2>
 <div class="tg"><span>10초 전 · 3초 카운트다운 소리</span><input type="checkbox" id="o_cd"></div>
 <div class="tg"><span>음성 안내</span><input type="checkbox" id="o_vo"></div>
@@ -464,7 +496,7 @@ function draw(){
  $('go').textContent=run?'일시정지':(cur>=steps.length?'다시 하기':'시작');
 }
 function beep(f=880,d=.18){try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
-function say(t,force){
+function say(t,force){duck();
  if(!O().vo&&!force)return;
  if(TTS){TTS.speak(t,{language:'ko'}).catch(()=>fallbackSay(t));return}
  fallbackSay(t);
@@ -484,14 +516,16 @@ function loop(){left=(end-Date.now())/1000;const sec=Math.ceil(left);
 function start(){
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
  if(cur>=steps.length)build();if(!steps.length)return;
- if(cur===0&&left===steps[0].sec)announce();
- run=true;end=Date.now()+left*1000;tick=setInterval(loop,250);draw();wlOn();
+ if(cur===0&&left===steps[0].sec){announce();sessionStart()}
+ run=true;musicOn();end=Date.now()+left*1000;tick=setInterval(loop,250);draw();wlOn();
 }
-function stop(){run=false;clearInterval(tick);if(!camOn)wlOff()}
+function stop(){run=false;clearInterval(tick);if(!camOn)wlOff();musicOff()}
 function record(){
+ const lv0=xpInfo().lv;saveGhost();
  const s=sessions()[si],mainMin=Math.round(steps.filter(x=>x.m).reduce((a,x)=>a+x.sec,0)/60);
  lastLog={id:'L'+Date.now(),d:today(),w:wk,n:s.n,min:mainMin||s.min,kc:Math.round(totK()),km:r1(totD()),ms:mTot()?mOK+'/'+mTot():''};
  put('log',lastLog);renderAll(true);
+ const lv1=xpInfo().lv;if(lv1>lv0){setTimeout(()=>{toast(`레벨 업! Lv.${lv1}`);say(`레벨 업! 레벨 ${lv1}`,true);burst(160);crowd()},1200)}
  $('rpes').innerHTML=Array.from({length:10},(_,i)=>`<button data-r="${i+1}">${i+1}</button>`).join('');$('rpe').classList.remove('hide');
 }
 $('rpes').onclick=e=>{const r=+e.target.dataset.r;if(!r||!lastLog)return;lastLog={...lastLog,rpe:r};put('log',lastLog);$('rpe').classList.add('hide');tip()};
@@ -681,7 +715,7 @@ const opts=(id,a,b,s,v,suf='')=>{const o=[];for(let x=a;x<=b+1e-9;x=r1(x+s))o.pu
 function setView(){
  const o=O();$('kg').value=o.kg;$('gw').value=S.meta.gw;$('sd').value=S.meta.start;
  opts('io',-4,4,1,o.io,'%');opts('so',-1,1,0.1,o.so,' ');opts('wu',0,10,1,o.wu);opts('cd',0,10,1,o.cd);$('gl').value=o.gl;
- $('o_cd').checked=o.cdn;$('o_vo').checked=o.vo;$('o_bg').checked=o.big;$('o_st').checked=o.st;$('o_au').checked=o.au!==false;$('o_wl').checked=o.wl!==false;$('o_vb').checked=o.vib!==false;$('o_nt').checked=!!o.nt;
+ $('o_cd').checked=o.cdn;$('o_vo').checked=o.vo;$('o_bg').checked=o.big;$('o_st').checked=o.st;$('muM').value=o.mu||'beat';$('muV').value=String(o.mv||0.5);$('o_ch').checked=o.cheer!==false;$('o_gh').checked=o.ghost!==false;shirtOpts();$('o_au').checked=o.au!==false;$('o_wl').checked=o.wl!==false;$('o_vb').checked=o.vib!==false;$('o_nt').checked=!!o.nt;
  [...$('thm').children].forEach(b=>b.classList.toggle('on',b.dataset.t===o.th));
  C=S.custom.map(x=>({...x}));T=S.tdefs.map(x=>({...x}));edC();edT();
  $('dset').value=S.ditems.join(', ');
@@ -753,7 +787,7 @@ function dash(){
  const B=bodySorted().filter(b=>b.w),lw=B.length?B[B.length-1].w:null;
  const rn=recName(),rec=rn?rn.replace('[가이드] ',''):'휴식일 (운동하려면 직접 고르세요)',man=(ls.get('tm8-pick',null)||{}).d===today();
  $('dash').innerHTML=`<div class="w"><div><span>오늘 고른 운동</span><b>${esc(s.n||'-')}</b><span style="display:block;margin-top:4px">${O().au===false?'요일 추천: '+esc(rec):man?'직접 고름 · 추천: '+esc(rec):'자동 선택 · '+esc(rec)}</span></div><b class="${doneToday?'ok':''}">${doneToday?'완료':'아직'}</b></div>
- <div><b>${wm}<small style="font-size:.7rem">/${g}분</small></b><span>이번 주</span></div><div><b>${stk}일</b><span>연속 운동</span></div><div><b>${lw?esc(lw)+'kg':'-'}</b><span>최근 체중</span></div>`;
+ <div><b>${wm}<small style="font-size:.7rem">/${g}분</small></b><span>이번 주</span></div><div><b>Lv.${xpInfo().lv}</b><span>${stk}일 연속</span></div><div><b>${lw?esc(lw)+'kg':'-'}</b><span>최근 체중</span></div>`;
 }
 
 /* ---------- 식단 사진 (IndexedDB) ---------- */
@@ -871,8 +905,8 @@ $('psave').onclick=()=>{const t=S.tdefs[+$('pt').value];if(!t||!cnt)return;put('
 /* ---------- 미션 ---------- */
 let mOK=0,mStreak=0;
 const mTot=()=>steps.filter(x=>x.m).length;
-function toast(t){const e=$('vcToast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,1800)}
-function mission(ok){const s=steps[cur];if(!s||!s.m)return;if(ok){mOK++;mStreak++;toast(mStreak>=3?`미션 성공! ${mStreak}연속`:'미션 성공!');vib([60,40,60])}else{mStreak=0;toast('미션 건너뜀')}}
+function toast(t){const e=$('vcToast');e.textContent=t;e.style.opacity=1;e.style.transform='scale(1)';clearTimeout(toast.h);toast.h=setTimeout(()=>{e.style.opacity=0;e.style.transform='scale(.9)'},1800)}
+function mission(ok){const s=steps[cur];if(!s||!s.m)return;if(ok){mOK++;mStreak++;toast(mStreak>=3?`미션 성공! ${mStreak}연속`:'미션 성공!');vib([60,40,60]);burst(mStreak>=5?120:60);if([3,5,10,15,20].includes(mStreak))cheer(`미션 ${mStreak}연속 성공! 최고예요!`)}else{mStreak=0;toast('미션 건너뜀')}}
 
 /* ---------- 가상 코스 ---------- */
 const COURSES=[
@@ -884,8 +918,10 @@ const SEG=200,ROADW=1800,CAMH=1000,DEPTH=0.84,DRAWN=160,NSEG=2400;
 const CURVE=Array.from({length:NSEG},(_,i)=>2.2*Math.sin(i/110)*Math.sin(i/47+1)+0.8*Math.sin(i/23));
 const VC={on:false,raf:0,pos:0,last:0,ph:0,bg:0,course:+(ls.get('tm8-course',0))||0};
 function vcSize(){const c=$('vcC'),r=Math.min(2,devicePixelRatio||1);c.width=innerWidth*r;c.height=innerHeight*r}
-function vcOpen(){VC.on=true;$('vc').classList.remove('hide');vcSize();VC.last=performance.now();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}VC.raf=requestAnimationFrame(vcFrame)}
-function vcClose(){VC.on=false;cancelAnimationFrame(VC.raf);$('vc').classList.add('hide');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+let V3=null,V3try=false;
+async function load3D(){if(V3||V3try)return V3;V3try=true;try{toast('3D 코스 불러오는 중…');const M=await import('./course3d.js');V3=M.create($('vc3'),VC.course%3);$('vcC').classList.add('hide')}catch(e){console.log(e);V3=null;toast('3D를 못 불러와 기본 화면으로 보여줘요')}return V3}
+function vcOpen(){chips();VC.on=true;$('vc').classList.remove('hide');vcSize();load3D().then(v=>{if(v&&VC.on){v.resize();v.start(()=>{const st=steps[cur];return{spd:(run&&st&&!st.str)?st.spd:0,inc:st&&!st.str?st.inc:0,dist:progKm()*1000,ghost:ghostM()}});v.setShirt(shirtColor());v.setWeather(VC.wx||0)}});VC.last=performance.now();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}VC.raf=requestAnimationFrame(vcFrame)}
+function vcClose(){VC.on=false;cancelAnimationFrame(VC.raf);if(V3)V3.stop();$('vc').classList.add('hide');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
 addEventListener('resize',()=>{if(VC.on)vcSize()});
 function poly(g,c,x1,y1,w1,x2,y2,w2){g.fillStyle=c;g.beginPath();g.moveTo(x1-w1,y1);g.lineTo(x2-w2,y2);g.lineTo(x2+w2,y2);g.lineTo(x1+w1,y1);g.closePath();g.fill()}
 function obj(g,t,x,y,s,k){ // x,y = 바닥 중앙, s = 크기(px)
@@ -908,6 +944,7 @@ function vcFrame(t){
  const c=$('vcC'),g=c.getContext('2d'),W=c.width,H=c.height,C=COURSES[VC.course];
  const st=steps[cur],spd=(run&&st&&!st.str)?st.spd:0,inc=st&&!st.str?st.inc:0;
  VC.pos+=spd/3.6*dt*400;
+ if(!V3){
  const base=Math.floor(VC.pos/SEG),off=VC.pos%SEG,hz=H*.42;
  VC.bg+=CURVE[base%NSEG]*spd*dt*.6;
  // 하늘 · 먼 산
@@ -926,24 +963,97 @@ function vcFrame(t){
   if(a.idx%5===0){const s=a.sc*ROADW*.55*W/2;obj(g,C.o,a.sx-a.sw*1.6,a.sy,s,a.idx);obj(g,C.o,a.sx+a.sw*1.6,a.sy,s,a.idx+1)}
  }
  runner(g,W,H,spd,dt);
+ }
  // HUD
  const all=steps.reduce((a,b)=>a+b.spd*b.sec/3600,0),done=steps.slice(0,cur).reduce((a,b)=>a+b.spd*b.sec/3600,0)+(st?st.spd*(st.sec-left)/3600:0);
  $('vcT').textContent=fmt(st?left:0);$('vcN').textContent=st?st.n:'완료';
  $('vcD').textContent=done.toFixed(2);$('vcK').textContent=`km / ${all.toFixed(1)}km`;
  $('vcS').textContent=st?(st.str?'정지':st.spd):'-';$('vcI').textContent=st&&!st.str?`km/h · 경사 ${st.inc}%`:'스트레칭';
- $('vcM').textContent=!st?`미션 ${mOK}/${mTot()} 성공`:st.m?`미션: 이 구간 끝까지 ${st.spd}km/h 유지 · 성공 ${mOK}/${mTot()}${mStreak>1?` · ${mStreak}연속`:''}`:(st.str?'스트레칭 구간':'준비·정리 구간');
+ $('vcMt').textContent=!st?`미션 ${mOK}/${mTot()} 성공`:st.m?`미션 · 이 구간 끝까지 ${st.spd}km/h 유지  (${mOK}/${mTot()}${mStreak>1?` · ${mStreak}연속`:''})`:(st.str?'스트레칭 구간':'준비·정리 구간');
+ $('vcMi').style.setProperty('--p',(st?Math.round((1-left/st.sec)*100):100)+'%');$('vcPbi').style.width=(all?done/all*100:0)+'%';
  $('vcGo').textContent=run?'일시정지':(cur>=steps.length?'다시':'시작');
  // 미니맵
- const m=$('vcMap'),q=m.getContext('2d'),fr=all?Math.min(1,done/all):0;q.clearRect(0,0,240,180);
- const pt=u=>{const a=u*Math.PI*2-Math.PI/2;return [120+Math.cos(a)*85+Math.sin(a*3)*12,90+Math.sin(a)*55+Math.cos(a*2)*10]};
- q.lineWidth=10;q.lineCap='round';q.strokeStyle='#ffffff55';q.beginPath();for(let u=0;u<=1.001;u+=.02){const [px,py]=pt(u);u?q.lineTo(px,py):q.moveTo(px,py)}q.stroke();
- q.strokeStyle='#ff5a1f';q.beginPath();for(let u=0;u<=fr+.001;u+=.01){const [px,py]=pt(Math.min(u,fr));u?q.lineTo(px,py):q.moveTo(px,py)}q.stroke();
- const [mx,my]=pt(fr);q.fillStyle='#fff';q.beginPath();q.arc(mx,my,9,0,7);q.fill();
+ const m=$('vcMap'),q=m.getContext('2d'),fr=V3?V3.progress():(all?Math.min(1,done/all):0);q.clearRect(0,0,232,232);
+ if(!VC.path){const raw=V3?V3.path():Array.from({length:60},(_,i)=>{const a=i/60*Math.PI*2;return [Math.cos(a)*100,Math.sin(a)*70]});const xs=raw.map(v=>v[0]),zs=raw.map(v=>v[1]),mnx=Math.min(...xs),mxx=Math.max(...xs),mnz=Math.min(...zs),mxz=Math.max(...zs),sc=170/Math.max(mxx-mnx,mxz-mnz);VC.path=raw.map(([x,z])=>[116+(x-(mnx+mxx)/2)*sc,116+(z-(mnz+mxz)/2)*sc]);if(!V3)VC.path=null}
+ const PP=VC.path||Array.from({length:60},(_,i)=>{const a=i/60*Math.PI*2;return [116+Math.cos(a)*85,116+Math.sin(a)*60]});
+ q.lineWidth=12;q.lineCap=q.lineJoin='round';q.strokeStyle='rgba(255,255,255,.25)';q.beginPath();PP.forEach(([x,y],i)=>i?q.lineTo(x,y):q.moveTo(x,y));q.closePath();q.stroke();
+ const n=Math.max(1,Math.floor(fr*PP.length));q.strokeStyle='#ff7a2a';q.shadowColor='#ff7a2a';q.shadowBlur=12;q.beginPath();PP.slice(0,n+1).forEach(([x,y],i)=>i?q.lineTo(x,y):q.moveTo(x,y));q.stroke();q.shadowBlur=0;
+ const [mx,my]=PP[n%PP.length];q.fillStyle='#fff';q.beginPath();q.arc(mx,my,10,0,7);q.fill();q.fillStyle='#ff5a1f';q.beginPath();q.arc(mx,my,5,0,7);q.fill();
  VC.raf=requestAnimationFrame(vcFrame);
 }
 $('vcOpen').onclick=vcOpen;$('vcX').onclick=vcClose;
-$('vcGo').onclick=()=>$('go').click();$('vcSk').onclick=()=>$('sk').click();
-$('vcCo').onclick=()=>{VC.course=(VC.course+1)%COURSES.length;ls.set('tm8-course',VC.course);toast(COURSES[VC.course].n+' 코스')};
+$('vcSk').onclick=()=>$('sk').click();
+$('vcCo').onclick=()=>{VC.course=(VC.course+1)%3;ls.set('tm8-course',VC.course);if(V3){toast('불러오는 중…');setTimeout(()=>{V3.setTheme(VC.course);toast(V3.themeName(VC.course))},30)}else toast(COURSES[VC.course].n+' 코스')};
+$('vcGo').onclick=()=>{if(run||cur>0){$('go').click();return}const e=$('vcCd');e.classList.remove('hide');let n=3;const f=()=>{if(n>0){e.textContent=n;beep(700,.12);n--;setTimeout(f,800)}else{e.textContent='GO!';beep(1100,.3);setTimeout(()=>e.classList.add('hide'),600);$('go').click()}};try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(x){}f()};
+
+/* ---------- 진행 거리 ---------- */
+function progKm(){const st=steps[cur];return steps.slice(0,cur).reduce((a,b)=>a+b.spd*b.sec/3600,0)+(st?st.spd*(st.sec-left)/3600:0)}
+function planKm(){return steps.reduce((a,b)=>a+b.spd*b.sec/3600,0)}
+
+/* ---------- 음악: 템포 맞춤 비트 · 내 음악 ---------- */
+const BT={on:false,next:0,step:0,iv:null,bus:null,noise:null,bpm:120,duckT:0};
+function busInit(){if(!ac)return false;if(!BT.bus){BT.bus=ac.createGain();BT.bus.connect(ac.destination);const n=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;BT.noise=n}BT.bus.gain.value=+(O().mv||.5);return true}
+function bpmFor(){const st=steps[cur],v=st&&!st.str?st.spd:0;return v<=0?100:v<6?120:v<8.5?140:v<10.5?160:174}
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.connect(g);g.connect(BT.bus);o.start(t);o.stop(t+.35)}
+function nz(t,f,dec,vol,type='highpass'){const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=BT.noise;fl.type=type;fl.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dec);s.connect(fl);fl.connect(g);g.connect(BT.bus);s.start(t,Math.random()*.5);s.stop(t+dec+.02)}
+function tone(t,f,dur,vol,type,cut){const o=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain();o.type=type;o.frequency.value=f;fl.type='lowpass';fl.frequency.setValueAtTime(cut,t);fl.frequency.exponentialRampToValueAtTime(cut*.3,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(fl);fl.connect(g);g.connect(BT.bus);o.start(t);o.stop(t+dur+.02)}
+const PROG=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]];
+function beatStep(i,t){const bar=Math.floor(i/16)%4,s=i%16,ch=PROG[bar],fast=BT.bpm>=150;
+ if(s%4===0)kick(t);if(s===4||s===12){nz(t,1800,.16,.55);tone(t,190,.08,.25,'triangle',2000)}
+ if(s%2===1)nz(t,8000,.035,.22);if(fast&&s%4===2)nz(t,6500,.12,.18);
+ if(s%2===0)tone(t,mtof(ch[0]-12),.18,.32,'sawtooth',900);
+ if(BT.bpm>=135)tone(t,mtof(ch[s%3]+12),.09,.07,'square',3200);
+ if(s===0||s===10)ch.forEach(n=>tone(t,mtof(n),.35,.05,'sawtooth',2400))}
+function beatOn(){if(BT.on||!busInit())return;BT.on=true;BT.next=ac.currentTime+.05;BT.iv=setInterval(()=>{BT.bpm=bpmFor();while(BT.next<ac.currentTime+.15){beatStep(BT.step,BT.next);BT.next+=60/BT.bpm/4;BT.step++}},25)}
+function beatOff(){BT.on=false;clearInterval(BT.iv)}
+function musicOn(){const m=O().mu||'beat';if(m==='beat')beatOn();else if(m==='file'&&$('mus').src){$('mus').volume=+(O().mv||.5);$('mus').play().catch(()=>{})}}
+function musicOff(){beatOff();try{$('mus').pause()}catch(e){}}
+function duck(){try{if(BT.bus){BT.bus.gain.cancelScheduledValues(ac.currentTime);BT.bus.gain.setTargetAtTime(+(O().mv||.5)*.3,ac.currentTime,.05);BT.bus.gain.setTargetAtTime(+(O().mv||.5),ac.currentTime+2.6,.3)}const a=$('mus');if(!a.paused){a.volume=+(O().mv||.5)*.3;clearTimeout(duck.h);duck.h=setTimeout(()=>a.volume=+(O().mv||.5),2600)}}catch(e){}}
+$('muM').onchange=e=>{musicOff();setO('mu',e.target.value);if(run)musicOn();chips()};
+$('muV').onchange=e=>{setO('mv',+e.target.value);if(BT.bus)BT.bus.gain.value=+e.target.value;$('mus').volume=+e.target.value};
+$('muF').onchange=e=>{const f=e.target.files[0];if(!f)return;$('mus').src=URL.createObjectURL(f);$('muN').textContent='고른 곡: '+f.name;setO('mu','file');$('muM').value='file';if(run)musicOn();chips()};
+
+/* ---------- 응원 음성 · 관중 효과음 ---------- */
+const CH={step:-1,km:0,half:false,lead:0};
+function cheer(t){if(O().cheer===false)return;say(t,true)}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function crowd(){if(!busInit())return;const t=ac.currentTime;const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=BT.noise;s.loop=true;fl.type='bandpass';fl.frequency.value=1100;fl.Q.value=.6;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.5,t+.4);g.gain.exponentialRampToValueAtTime(.001,t+2.2);s.connect(fl);fl.connect(g);g.connect(ac.destination);s.start(t);s.stop(t+2.3);for(let k=0;k<14;k++){const c=t+.2+Math.random()*1.4;const b=ac.createBufferSource(),f2=ac.createBiquadFilter(),g2=ac.createGain();b.buffer=BT.noise;f2.type='bandpass';f2.frequency.value=1800+Math.random()*1500;g2.gain.setValueAtTime(.4,c);g2.gain.exponentialRampToValueAtTime(.001,c+.05);b.connect(f2);f2.connect(g2);g2.connect(ac.destination);b.start(c,Math.random());b.stop(c+.06)}}
+function cheerTick(){
+ if(!run)return;const st=steps[cur];if(!st)return;
+ if(st.m&&st.sec>=60&&left<=30&&left>29&&CH.step!==cur){CH.step=cur;cheer(pick(['마지막 30초! 힘내요!','30초 남았어요, 버텨요!','거의 다 왔어요, 30초!']))}
+ const km=Math.floor(progKm());if(km>CH.km){CH.km=km;cheer(`${km}킬로미터 돌파! 잘하고 있어요!`);crowd();burst(140);toast(`${km} KM 돌파!`)}
+ if(!CH.half&&progKm()>=planKm()/2){CH.half=true;cheer('절반 왔어요! 페이스 좋아요!')}
+ const g=ghostM();if(g!=null){const d=progKm()*1000-g,s=d>8?1:d<-8?-1:0;if(s&&s!==CH.lead){if(CH.lead!==0)cheer(s>0?'고스트 추월! 지난번보다 앞서요!':'고스트에게 따라잡혔어요. 힘내요!');CH.lead=s}
+  $('vcGh').classList.remove('hide');$('vcGh').textContent=d>=0?`고스트보다 +${Math.round(d)}m 앞`:`고스트보다 ${Math.round(-d)}m 뒤`}else $('vcGh').classList.add('hide');
+}
+setInterval(cheerTick,500);
+
+/* ---------- 고스트 러너 ---------- */
+let SES={t0:0,trace:[],iv:null,name:''},GH=null;
+function sessionStart(){const n=(sessions()[si]||{}).n||'';SES={t0:Date.now(),trace:[0],name:n,iv:null};Object.assign(CH,{step:-1,km:0,half:false,lead:0});
+ const all=ls.get('tm8-ghost',{});GH=O().ghost===false?null:(all[n]||null);clearInterval(SES.iv);SES.iv=setInterval(()=>{if(cur<steps.length)SES.trace.push(Math.round(progKm()*1000))},5000)}
+function ghostM(){if(!GH||!SES.t0)return null;const e=(Date.now()-SES.t0)/5000,i=Math.floor(e);if(i>=GH.length-1)return GH[GH.length-1];return GH[i]+(GH[i+1]-GH[i])*(e-i)}
+function saveGhost(){clearInterval(SES.iv);if(!SES.name||SES.trace.length<4)return;SES.trace.push(Math.round(progKm()*1000));const all=ls.get('tm8-ghost',{});all[SES.name]=SES.trace;ls.set('tm8-ghost',all)}
+$('o_gh').onchange=e=>setO('ghost',e.target.checked);$('o_ch').onchange=e=>{setO('cheer',e.target.checked);chips()};
+
+/* ---------- 폭죽 ---------- */
+const FX=[];
+function burst(n){const c=$('vcFx');if(!VC.on)return;const W=c.width=innerWidth,H=c.height=innerHeight;for(let k=0;k<n;k++){const a=Math.random()*Math.PI*2,v=4+Math.random()*9;FX.push({x:W/2+(Math.random()-.5)*W*.4,y:H*.38,vx:Math.cos(a)*v,vy:Math.sin(a)*v-6,l:1,c:pick(['#ff5a1f','#ffd54a','#00e5ff','#ff2bd6','#7CFC00','#ffffff']),s:4+Math.random()*5,r:Math.random()*6})}if(!FX.anim){FX.anim=true;requestAnimationFrame(fxLoop)}}
+function fxLoop(){const c=$('vcFx'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);for(let i=FX.length-1;i>=0;i--){const p=FX[i];p.vy+=.35;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.l-=.012;p.r+=.2;if(p.l<=0){FX.splice(i,1);continue}g.globalAlpha=Math.min(1,p.l*1.5);g.fillStyle=p.c;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()}g.globalAlpha=1;if(FX.length)requestAnimationFrame(fxLoop);else FX.anim=false}
+
+/* ---------- 경험치 · 레벨 · 옷 ---------- */
+const SHIRTS=[{lv:1,c:'#ff5a1f',n:'오렌지'},{lv:2,c:'#2b7bff',n:'블루'},{lv:3,c:'#22c55e',n:'그린'},{lv:5,c:'#f5c518',n:'골드'},{lv:7,c:'#a855f7',n:'퍼플'},{lv:10,c:'#e11d48',n:'레드 챔피언'}];
+function xpInfo(){const xp=S.log.reduce((a,x)=>a+(+x.min||0)*10+(parseInt(x.ms)||0)*5,0),lv=Math.floor(Math.sqrt(xp/60))+1,nx=60*lv*lv;return{xp,lv,nx,need:nx-xp}}
+function shirtColor(){const lv=xpInfo().lv,s=SHIRTS.find(x=>x.c===O().shirt&&x.lv<=lv);return (s||SHIRTS[0]).c}
+function shirtOpts(){const L=xpInfo();$('shirt').innerHTML=SHIRTS.map(x=>`<option value="${x.c}" ${x.lv>L.lv?'disabled':''}>${x.n}${x.lv>L.lv?` (Lv.${x.lv}에 열림)`:''}</option>`).join('');$('shirt').value=shirtColor();$('lvInfo').textContent=`현재 Lv.${L.lv} · 경험치 ${L.xp}XP · 다음 레벨까지 ${L.need}XP (운동 1분 10XP, 미션 성공 1번 5XP)`}
+$('shirt').onchange=e=>{setO('shirt',e.target.value);if(V3)V3.setShirt(e.target.value)};
+
+/* ---------- 오버레이 버튼 ---------- */
+function chips(){const m=O().mu||'beat';$('chMu').textContent=m==='off'?'음악 끔':m==='beat'?'비트':'내 음악';$('chMu').classList.toggle('off',m==='off');$('chCh').textContent=O().cheer===false?'응원 끔':'응원';$('chCh').classList.toggle('off',O().cheer===false);$('chWe').textContent=['맑음','비','눈'][VC.wx||0]}
+$('chMu').onclick=()=>{const order=['beat','file','off'];let m=order[(order.indexOf(O().mu||'beat')+1)%3];if(m==='file'&&!$('mus').src)m='off';musicOff();setO('mu',m);$('muM').value=m;if(run)musicOn();chips();toast(m==='beat'?'템포 맞춤 비트':m==='file'?'내 음악':'음악 끔')};
+$('chCh').onclick=()=>{setO('cheer',O().cheer===false);chips()};
+$('chWe').onclick=()=>{VC.wx=((VC.wx||0)+1)%3;if(V3)V3.setWeather(VC.wx);chips();toast(['맑음','비','눈'][VC.wx])};
 
 /* ---------- 업데이트 알림 ---------- */
 $('updb').onclick=()=>location.reload();

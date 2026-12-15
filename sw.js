@@ -1,5 +1,5 @@
-const C='tm8-v7';
-const SHELL=['./','index.html','pose.html','manifest.json','icon-192.png','icon-512.png'];
+const C='tm8-v9';
+const SHELL=['./','index.html','pose.html','course3d.js','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{

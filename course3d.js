@@ -104,6 +104,7 @@ export function create(host, theme0) {
   const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 400 });
   sun.shadow.bias = -0.0005; scene.add(sun, sun.target);
+  const fill = new THREE.DirectionalLight(0xffffff, .7); scene.add(fill, fill.target);
 
   // ---- 길가 오브젝트 (인스턴싱)
   const decor = new THREE.Group(); world.add(decor);
@@ -159,15 +160,28 @@ export function create(host, theme0) {
 
   // ---- 러너 (로우폴리 인체)
   const runner = new THREE.Group(); scene.add(runner);
-  const skin = new THREE.MeshStandardMaterial({ color: 0xf1c39a, roughness: .7 });
-  const shirt = new THREE.MeshStandardMaterial({ color: 0xff5a1f, roughness: .55 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, emissive: 0x8a8684, emissiveIntensity: 1 });
+  const pink = new THREE.MeshStandardMaterial({ color: 0xffa3b8, roughness: .7 });
+  const shirt = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: .55 });
+  const band = new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: .6 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x1c1d22, roughness: .6 });
-  const shoe = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .4, emissive: 0x00e5ff, emissiveIntensity: .15 });
+  const shoe = new THREE.MeshStandardMaterial({ color: 0xa78bfa, roughness: .4, emissive: 0x7c3aed, emissiveIntensity: .2 });
   const cap = (r, l, m) => { const g = new THREE.CapsuleGeometry(r, l, 4, 10); g.translate(0, -l / 2 - r * .6, 0); const x = new THREE.Mesh(g, m); x.castShadow = true; return x; };
   const body = new THREE.Group(); runner.add(body); body.position.y = 1.02;
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.2, .42, 4, 12), shirt); torso.position.y = .34; torso.castShadow = true; body.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), skin); head.position.y = .78; head.castShadow = true; body.add(head);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(.135, 16, 12, 0, Math.PI * 2, 0, Math.PI / 1.9), dark); hair.position.y = .8; body.add(hair);
+  const headG = new THREE.Group(); headG.position.y = .84; body.add(headG);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.2, 20, 16), skin); head.scale.set(1, .92, .95); head.castShadow = true; headG.add(head);
+  const hb = new THREE.Mesh(new THREE.TorusGeometry(.19, .035, 8, 24), band); hb.rotation.x = Math.PI / 2.3; hb.position.y = .06; headG.add(hb);
+  const ears = [];
+  for (const sg of [-1, 1]) {
+    const e = new THREE.Group(); e.position.set(sg * .08, .14, -.02); e.rotation.z = sg * -.18; headG.add(e);
+    const o = new THREE.Mesh(new THREE.CapsuleGeometry(.055, .26, 4, 10), skin); o.position.y = .17; o.scale.z = .55; o.castShadow = true; e.add(o);
+    const inn = new THREE.Mesh(new THREE.CapsuleGeometry(.03, .2, 4, 8), pink); inn.position.set(0, .17, .02); inn.scale.z = .4; e.add(inn);
+    ears.push(e);
+    const ck = new THREE.Mesh(new THREE.CircleGeometry(.04, 14), pink); ck.position.set(sg * .11, -.04, .175); ck.rotation.y = sg * .5; headG.add(ck);
+    const ey = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8), dark); ey.position.set(sg * .07, .02, .18); headG.add(ey);
+  }
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(.08, 12, 10), skin); tail.position.set(0, -.02, -.2); body.add(tail);
   const shorts = new THREE.Mesh(new THREE.CylinderGeometry(.2, .21, .2, 12), dark); shorts.position.y = .03; body.add(shorts);
   function limb(x, y, upper, lower, m1, m2, foot) {
     const a = new THREE.Group(); a.position.set(x, y, 0); body.add(a); a.add(cap(.065, upper, m1));
@@ -262,6 +276,7 @@ export function create(host, theme0) {
     lT.rotation.x = s1 * amp; rT.rotation.x = -s1 * amp;
     lS.rotation.x = Math.max(0, -Math.cos(ph)) * (run ? 1.5 : .7) + .05; rS.rotation.x = Math.max(0, Math.cos(ph)) * (run ? 1.5 : .7) + .05;
     lA.rotation.x = -s1 * amp * .9; rA.rotation.x = s1 * amp * .9; lF.rotation.x = rF.rotation.x = -(run ? 1.4 : .9);
+    ears.forEach((e, k) => { e.rotation.x = -.15 - Math.abs(Math.sin(ph)) * (spd > 0 ? .35 : .05) - (run ? .25 : 0); });
     body.position.y = 1.02 + Math.abs(Math.cos(ph)) * (run ? .07 : .03); body.rotation.x = (run ? .18 : .06) + pitch * .012;
     if (spd <= 0) { lT.rotation.x = rT.rotation.x = lA.rotation.x = rA.rotation.x = 0; lS.rotation.x = rS.rotation.x = .05; lF.rotation.x = rF.rotation.x = -.3; }
     // 카메라 (추격)
@@ -289,7 +304,7 @@ export function create(host, theme0) {
     if (weather === 2) { for (let k = 0; k < WN; k++) { const w = wSeed[k]; w[1] -= dt * 1.6 * w[3]; if (w[1] < 0) w[1] = 30; const o = k * 3; sPos[o] = cam.position.x + w[0] + Math.sin(t / 900 + k) * .6; sPos[o + 1] = cam.position.y - 3 + w[1]; sPos[o + 2] = cam.position.z + w[2]; } sGeo.attributes.position.needsUpdate = true; }
     // 그림자 카메라 추적
     sun.position.copy(p).add(tmp.set(...th.sunPos).normalize().multiplyScalar(120)); sun.target.position.copy(p);
-    sky.position.copy(cam.position);
+    sky.position.copy(cam.position); fill.position.copy(cam.position).add(tmp.set(0, 3, 0)); fill.target.position.copy(p);
     // 성능 자동 조절
     fpsAcc += dt; fpsN++; if (fpsAcc > 3) { const f = fpsN / fpsAcc; if (!lowQ && f < 38) { lowQ = true; R.shadowMap.enabled = false; bloom.enabled = false; R.setPixelRatio(1); resize(); } fpsAcc = 0; fpsN = 0; }
     composer.render();

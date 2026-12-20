@@ -67,6 +67,13 @@ nav a.on{color:var(--acc)}nav svg{width:24px;height:24px;stroke:currentColor;fil
 .set span{font-weight:900;color:var(--acc);text-align:center}.set input{min-height:42px;text-align:center;padding:0 6px;background:var(--bg)}
 .set button{min-height:38px;padding:0;background:var(--bg);color:var(--mut)}
 .sethd{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 38px;gap:6px;font-size:.72rem;color:var(--mut);text-align:center}
+.goal{font-size:.92rem;margin:6px 0 2px}.goal b{color:var(--acc)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.set.ok input{border-color:var(--ok)}.set.ok button{background:var(--ok);color:#fff}
+.restbar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));z-index:7;background:#1b1b1b;color:#fff;padding:10px 0 12px;box-shadow:0 -4px 16px rgba(0,0,0,.25)}
+.restbar .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center}
+.restbar b{font-size:1.6rem;font-weight:900;font-variant-numeric:tabular-nums}.restbar button{background:#333;color:#fff;min-height:42px;padding:0 10px}
+.restbar .rb{grid-column:1/-1;height:6px;background:#333;border-radius:6px;overflow:hidden}.restbar .rb i{display:block;height:100%;background:var(--acc)}
 .note{background:var(--acc2);border-radius:12px;padding:10px 12px;font-size:.88rem;margin-bottom:10px}
 .note p{margin:0}.note p+p{margin-top:4px}
 .rt{background:var(--card);border-radius:16px;margin-bottom:8px;overflow:hidden}
@@ -218,6 +225,8 @@ dialog .in{padding:16px;overflow:auto;max-height:86vh}
 <div><label class="lbl" for="kg">현재 체중(kg)</label><input id="kg" type="number" inputmode="decimal" step="0.1"></div>
 <div><label class="lbl" for="gw">목표 체중(kg)</label><input id="gw" type="number" inputmode="decimal" step="0.1"></div>
 </div>
+<h2>세트 사이 휴식</h2>
+<label class="lbl" for="rsec">휴식 시간(초) · 세트 옆 ✓를 누르면 시작돼요</label><input id="rsec" type="number" inputmode="numeric" min="10" max="600">
 <h2>화면</h2>
 <div class="seg" id="thm"><button data-t="">자동</button><button data-t="light">밝게</button><button data-t="dark">어둡게</button></div>
 
@@ -253,10 +262,11 @@ dialog .in{padding:16px;overflow:auto;max-height:86vh}
 <a href="#test" data-v="test"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z"/></svg>체력검정</a>
 </nav>
 
+<div id="rest" class="restbar hide" role="timer" aria-live="polite"><div class="wrap"><div>휴식 <b id="rtm">60초</b></div><button data-ra="-15">−15</button><button data-ra="15">+15</button><button data-ra="x">끝</button><div class="rb"><i id="rbar"></i></div></div></div>
 <dialog id="dlg"><div class="in" id="dlgc"></div></dialog>
 
 <script>
-const PROGRAMS_TXT="# 5일 분할 (2026년 12월 · 지금 루틴)\n@ 2026년 12월 12일~19일 카톡 메모\n> 순서: 경사 15분 → 뒤후·딥스 → 60kg 세팅 → 풀업·OHP → 스쿼트 → 그날 운동\n> 기준 무게: 바삼두 45kg 15개 시작 · 바 이두 40kg 15개 시작 · 케이블 40kg 시작 · 한손이두 22kg 시작 · 바벨컬 한쪽 10kg 10개 시작 · 삼두바 45kg 20개 시작 10세트 · 케이블삼두 45kg\n[격일 유산소]\n경사16 속도3 걷기 | 15분 | 1 | 유산소\n러닝 | 3km | 1 | 유산소\n[매일]\n뒤후 | 75kg · 20·19·18개 | 3\n딥스 | 20개 시작 | 3\n풀업 | 5세트 | 5\nOHP | 60kg · 3·3·2·2·2개 | 5\n스쿼트 | 한쪽 20kg · 6·5·5개 | 3\n[1D]\n벤치 | 한쪽 30kg 시작 | 5\n삼두바 | 11개 시작 | 4\n[2D]\n랫풀 | 55kg · 14개 시작 줄여가며 | 5\n덤벨컬 | | 4\n[3D]\nOHP(한쪽) | 한쪽 20kg 시작 | 5 | 어깨\n삼두 로프 | | 4\n[4D]\n시티드로우 | 35kg · 15개 시작 | 4\n바벨컬 | 15개 시작 | 4\n[5D]\n스미스 | 한쪽 12.5kg · 20개 시작 | 4\n삼두 로프 | 15개 시작 | 4\n\n# 6일 분할 (2026년 11월)\n@ 2026년 11월 18일~26일 카톡 메모\n> 기준 무게: 스쿼트 한쪽 20kg · 종아리 한쪽 27.5kg · 뒤후 75kg · 한손이두 22kg · 바벨컬 한쪽 10kg 10개 · 삼두바 65kg · 케이블삼두 45kg\n[매일]\n뒤후 | 75kg · 16개 시작 | 3\n딥스 | 16개 시작 | 3\n등 60kg (풀업·랫풀·로우 번갈아) | 60kg · 16개 | 3 | 등\n[1D]\n로우 | 60kg | 3\n벤치 | 한쪽 30kg 시작 | 5\n바벨컬 | 11개 시작 | 4\n스쿼트 | 한쪽 20kg | 5\n[2D]\n풀업 | 5세트 | 5\n랫풀 | 60kg · 20개 시작 | 5\n삼두바 | 15개 시작 | 4\n종아리 | 한쪽 27.5kg | 4\n[3D]\n로우 | 60kg | 3\nOHP(한쪽) | 한쪽 20kg 시작 | 5 | 어깨\n이두컬 | 24kg · 10개 시작 | 4\n스쿼트 | 한쪽 20kg | 5\n[4D]\n풀업 | 5세트 | 5\n시티드로우 | 60kg · 20개 시작 | 4\n케이블삼두 | 15개 시작 | 4\n종아리 | 한쪽 27.5kg | 4\n[5D]\n랫풀 | 60kg | 3\n스미스 | 한쪽 20kg 시작 | 4\n바벨컬 | 한쪽 5kg · 100개 채우기 | 5\n[6D]\n로우 | 60kg | 3\n풀업 | 5세트 | 5\n삼두바 | | 4\n스쿼트 | 한쪽 20kg | 5\n\n# 4일 분할 + 매일 번갈아 (2026년 9~10월)\n@ 2026년 9월 20일 카톡 메모\n> 뒤후·사레레는 매일 바꿔가며, 등(풀업·로우·랫풀)과 가슴(딥스·모으기)은 격일로, 하체(익스텐션·레그컬·이너타이)는 매일 바꿔가며\n> 레그컬 핀: 왼쪽에서 두 번째, 오른쪽에서 세 번째\n[매일 번갈아]\n뒤후 | 59kg · 10개 시작 | 3\n사레레 | 14kg 시작 | 3\n랫풀 | 65kg 시작 · 7분 | 3\n딥스 | 13개 시작 · 7분 | 3\n풀업 | 10개 시작 · 7분 | 3\n[1Day]\n벤치 | 55kg 시작 | 5\n바벨컬 | 40kg 시작 | 4\n레그컬 | 50개 | 3\n[2Day]\nOHP | 65kg · 4개 3세트 시작 | 6\n레그프레스 | 89kg | 3\n[3Day]\n스미스 | 50kg · 6개 | 4\n이두컬 | 21kg · 9개 | 4\n익스텐션 | | 3 | 하체\n[4Day]\n트랩바 데드 | 40kg · 5개 시작 총 40개 | 6\n측면 외측두 | 25kg · 50개 | 4 | 삼두\n레그프레스 | | 3\n\n# 4일 분할 (2026년 7~8월)\n@ 2026년 7월 10일 카톡 메모\n> 매일: (딥스·모으기) (풀업·뒤후) (다리·로우)\n[매일]\n딥스 | 13개 시작 | 3\n모으기 | 54kg · 15개 시작 | 3 | 가슴\n풀업 | | 3\n뒤후 | 59kg · 6개 시작 | 3\n싯로우 | 75kg · 6개 시작 | 3 | 등\n[1Day]\n러닝 | 10분 | 1 | 유산소\n벤치 | 65kg | 5\n바벨컬 | 60kg · 5개 시작 (10개씩 채우기) | 4\n레그컬 | 무게 줄이고 개수 많이 | 3\n[2Day]\nOHP 피라미드 | 65kg 4개×3 → 60kg 6개×3 → 55kg 8개×3 → 50kg 10개×6 | 15 | 어깨\n사레레 | | 3\n장두 | 47.5kg · 5~10개 2세트씩 | 6 | 삼두\n외측두 | 27.5kg | 3 | 삼두\n레그프레스 | 89kg | 3\n[3Day]\n스미스 | 50kg · 6개 | 4\n이두 | 21kg · 9개 | 4\n익스텐션 | 70kg · 8개 | 3 | 하체\n[4Day]\n스탠딩 로우 | 40kg · 5개 시작 총 40개 | 6 | 등\n장두 | 47.5kg · 40개 | 4 | 삼두\n레그프레스 | 69kg · 40개 | 3\n\n# 고반복 전신 (2026년 1~4월)\n@ 2026년 1월 10일 카톡 메모\n> 종목마다 총 개수(55~60개)를 채우는 방식\n[전신]\n딥스 | 총 58개 | 6\n익스텐션 | 45kg · 12개 · 총 58개 | 5 | 하체\n레그컬 | 총 57개 | 5\nOHP | 55kg · 9개 시작 총 58개 | 7\n풀업 | 총 57개 | 6\n스미스 | 60kg | 4\n덤벨컬 | 16kg 15개 → 2kg씩 올리며 2개씩 줄이기 | 5\n바벨컬 | 50kg · 총 50개 | 6\n삼두 장두 | 양쪽 80kg | 4\n삼두 한쪽 언더그립 | 30kg · 5개 시작 총 57개 | 6\n삼두 외측두 | 60kg | 4\n벤치 | 75kg · 5개 시작 | 5\n랫풀 | 70kg | 4\n시티드로우 | 70kg | 4\n친업 | 70kg | 4 | 등\n\n# OHP·풀업·딥스 볼륨 (2025년 8~10월)\n@ 2025년 8월 17일·10월 13일 카톡 메모\n> 내측두: 5초 버티고 5초 신전 10개 정확히\n[유산소]\n러닝 | 3km | 1 | 유산소\n계단 | 20분 | 1 | 유산소\n[전신]\nOHP | 60kg · 3개 총 8세트 24개 | 8\n딥스 | 15개부터 줄여가며 총 8세트 | 8\n풀업 | 9개부터 줄여가며 총 42개 | 6\n벤치 | 75kg · 6개 | 5\n랫풀 | 65kg | 4\n뒤후 | 70kg | 4\n시티드로우 | 65kg | 4\n바벨컬 수직저항컬 | 50kg · 6개×8세트 | 8 | 이두\n덤벨컬 역피라미드 | 26kg부터 · 10개 | 5\n이두 한팔 케이블 | 30kg · 6개 | 4\n이두 양팔 케이블 | 60kg · 5개 | 4\n삼두 장두 | 80kg | 4\n삼두 외측두 | 50kg | 4\n삼두 내측두 | 80kg · 10개 | 3\n";
+const PROGRAMS_TXT="# 5일 분할 (2026년 12월 · 지금 루틴)\n@ 2026년 12월 20일 카톡 메모 · 매일 운동의 첫 목표는 20일에 한 개수 +1개\n> 순서: 유산소 15분 → 뒤후·딥스 → 60kg 바 세팅 → 풀업·OHP 번갈아 5세트 → 스쿼트 3세트 → 그날 운동\n> 매일 하는 운동은 날마다 총 1개씩 늘어나요. 예: 4·3·3·3·3 → 4·4·3·3·3 → 4·4·4·3·3 → … → 5·4·4·4·4. 못 채운 날은 그날 한 개수에서 다시 +1이에요.\n> 유산소는 경사 걷기와 러닝 3km를 하루씩 번갈아, 경사 걷기는 할 때마다 속도 +0.1\n> 기준 무게: 바삼두 45kg 15개 시작 · 바 이두 40kg 15개 시작 · 케이블 40kg 시작 · 한손이두 22kg 시작 · 바벨컬 한쪽 10kg 10개 시작 · 삼두바 45kg 20개 시작 10세트 · 케이블삼두 45kg\n! 시작 5D 러닝\n[격일 유산소 (번갈아)]\n경사16 걷기 15분 | 경사 16 · 속도 3에서 시작 | 1 | 유산소 | 속도+0.1\n러닝 3km | 3km · 15분 안팎 | 1 | 유산소\n[매일]\n뒤후 | 75kg | 3 | 어깨 | 개수+1\n딥스 | 5세트 | 5 | 가슴 | 개수+1\n풀업 | 5세트 | 5 | 등 | 개수+1\nOHP | 60kg · 4·4·3·3·3개 | 5 | 어깨 | 개수+1\n스쿼트 | 한쪽 20kg · 6·6·6개 | 3 | 하체 | 개수+1\n[1D]\n벤치 | 한쪽 30kg 시작 | 5\n삼두바 | 11개 시작 | 4\n[2D]\n랫풀 | 55kg · 14개 시작 줄여가며 | 5\n덤벨컬 | | 4\n[3D]\nOHP(한쪽) | 한쪽 20kg 시작 | 5 | 어깨\n삼두 로프 | | 4\n[4D]\n시티드로우 | 35kg · 15개 시작 | 4\n바벨컬 | 15개 시작 | 4\n[5D]\n스미스 | 한쪽 12.5kg · 20개 시작 | 4\n삼두 로프 | 15개 시작 | 4\n\n# 풀업 개수 늘리기 (암스트롱식 주 5일)\n@ 암스트롱 풀업 프로그램의 요일 구성을 참고하고, 미 해병대 풀업 훈련 가이드(주 2일 이상 쉬기, 대부분은 한계 직전에서 멈추기)를 반영\n> 1~5일차를 차례로 하고 주 2일은 쉬어요. 매주 1일차 최대 개수가 늘었는지 확인하세요.\n> 휴식: 1·3·4일차 60~90초. 2일차 피라미드는 10초부터 한 단계 올라갈 때마다 10초씩 늘리기.\n[1일차 최대 5세트]\n풀업 최대 | 5세트 모두 최대한 | 5 | 등 | 개수+1\n[2일차 피라미드]\n풀업 피라미드 | 1·2·3·4·5·4·3·2·1개 (꼭대기는 실력에 맞게) | 9 | 등\n[3일차 그립 3종]\n풀업 넓게 | 같은 개수 3세트 | 3 | 등 | 개수+1\n풀업 중립 그립 | 같은 개수 3세트 | 3 | 등 | 개수+1\n친업 | 손바닥이 나를 보게 · 같은 개수 3세트 | 3 | 등 | 개수+1\n[4일차 세트 늘리기]\n풀업 목표 개수 | 정한 개수로 못 할 때까지 세트 반복 | 8 | 등\n[5일차 다시 하기]\n풀업 (가장 힘들었던 날) | 1~4일차 중 가장 힘들었던 날 다시 | 5 | 등\n\n# 체력검정 맨몸 개수 늘리기 (매일 +1)\n@ 매일 총 1개씩 늘리는 사다리 방식 (직접 만든 루틴) · 주 2일은 쉬기\n> 시작 개수는 예시예요. 첫날 실제로 한 개수를 적으면 다음 날부터 그 개수에서 +1이에요.\n[매일]\n팔굽혀펴기 | 15·12·10개 | 3 | 가슴 | 개수+1\n윗몸일으키기 | 20·18·15개 | 3 | 복근 | 개수+1\n풀업 | 5세트 | 5 | 등 | 개수+1\n딥스 | 5세트 | 5 | 가슴 | 개수+1\n\n# 무게 늘리기 5×5 (A·B 번갈아)\n@ 5×5 선형 증량(StrongLifts 5×5 방식) 참고 · 시작 무게는 최근 카톡 무게보다 가볍게 잡은 예시\n> 5세트를 모두 5개씩 채우면 다음번에 무게가 올라가요(한쪽 표기는 1.25kg, 나머지 2.5kg, 데드 5kg). 못 채우면 같은 무게로 다시.\n> 같은 무게에서 3번 연속 못 채우면 그 종목만 10% 내려서 다시 올라가세요.\n[A]\n스쿼트 5×5 | 한쪽 15kg · 5·5·5·5·5개 | 5 | 하체 | 무게+1.25\n벤치 5×5 | 한쪽 25kg · 5·5·5·5·5개 | 5 | 가슴 | 무게+1.25\n바벨로우 5×5 | 40kg · 5·5·5·5·5개 | 5 | 등 | 무게+2.5\n[B]\n스쿼트 5×5 | 한쪽 15kg · 5·5·5·5·5개 | 5 | 하체 | 무게+1.25\nOHP 5×5 | 45kg · 5·5·5·5·5개 | 5 | 어깨 | 무게+2.5\n트랩바 데드 1×5 | 60kg · 5개 | 1 | 하체 | 무게+5\n\n# 6일 분할 (2026년 11월)\n@ 2026년 11월 18일~26일 카톡 메모\n> 기준 무게: 스쿼트 한쪽 20kg · 종아리 한쪽 27.5kg · 뒤후 75kg · 한손이두 22kg · 바벨컬 한쪽 10kg 10개 · 삼두바 65kg · 케이블삼두 45kg\n[매일]\n뒤후 | 75kg · 16개 시작 | 3\n딥스 | 16개 시작 | 3\n등 60kg (풀업·랫풀·로우 번갈아) | 60kg · 16개 | 3 | 등\n[1D]\n로우 | 60kg | 3\n벤치 | 한쪽 30kg 시작 | 5\n바벨컬 | 11개 시작 | 4\n스쿼트 | 한쪽 20kg | 5\n[2D]\n풀업 | 5세트 | 5\n랫풀 | 60kg · 20개 시작 | 5\n삼두바 | 15개 시작 | 4\n종아리 | 한쪽 27.5kg | 4\n[3D]\n로우 | 60kg | 3\nOHP(한쪽) | 한쪽 20kg 시작 | 5 | 어깨\n이두컬 | 24kg · 10개 시작 | 4\n스쿼트 | 한쪽 20kg | 5\n[4D]\n풀업 | 5세트 | 5\n시티드로우 | 60kg · 20개 시작 | 4\n케이블삼두 | 15개 시작 | 4\n종아리 | 한쪽 27.5kg | 4\n[5D]\n랫풀 | 60kg | 3\n스미스 | 한쪽 20kg 시작 | 4\n바벨컬 | 한쪽 5kg · 100개 채우기 | 5\n[6D]\n로우 | 60kg | 3\n풀업 | 5세트 | 5\n삼두바 | | 4\n스쿼트 | 한쪽 20kg | 5\n\n# 4일 분할 + 매일 번갈아 (2026년 9~10월)\n@ 2026년 9월 20일 카톡 메모\n> 뒤후·사레레는 매일 바꿔가며, 등(풀업·로우·랫풀)과 가슴(딥스·모으기)은 격일로, 하체(익스텐션·레그컬·이너타이)는 매일 바꿔가며\n> 레그컬 핀: 왼쪽에서 두 번째, 오른쪽에서 세 번째\n[매일 번갈아]\n뒤후 | 59kg · 10개 시작 | 3\n사레레 | 14kg 시작 | 3\n랫풀 | 65kg 시작 · 7분 | 3\n딥스 | 13개 시작 · 7분 | 3\n풀업 | 10개 시작 · 7분 | 3\n[1Day]\n벤치 | 55kg 시작 | 5\n바벨컬 | 40kg 시작 | 4\n레그컬 | 50개 | 3\n[2Day]\nOHP | 65kg · 4개 3세트 시작 | 6\n레그프레스 | 89kg | 3\n[3Day]\n스미스 | 50kg · 6개 | 4\n이두컬 | 21kg · 9개 | 4\n익스텐션 | | 3 | 하체\n[4Day]\n트랩바 데드 | 40kg · 5개 시작 총 40개 | 6\n측면 외측두 | 25kg · 50개 | 4 | 삼두\n레그프레스 | | 3\n\n# 4일 분할 (2026년 7~8월)\n@ 2026년 7월 10일 카톡 메모\n> 매일: (딥스·모으기) (풀업·뒤후) (다리·로우)\n[매일]\n딥스 | 13개 시작 | 3\n모으기 | 54kg · 15개 시작 | 3 | 가슴\n풀업 | | 3\n뒤후 | 59kg · 6개 시작 | 3\n싯로우 | 75kg · 6개 시작 | 3 | 등\n[1Day]\n러닝 | 10분 | 1 | 유산소\n벤치 | 65kg | 5\n바벨컬 | 60kg · 5개 시작 (10개씩 채우기) | 4\n레그컬 | 무게 줄이고 개수 많이 | 3\n[2Day]\nOHP 피라미드 | 65kg 4개×3 → 60kg 6개×3 → 55kg 8개×3 → 50kg 10개×6 | 15 | 어깨\n사레레 | | 3\n장두 | 47.5kg · 5~10개 2세트씩 | 6 | 삼두\n외측두 | 27.5kg | 3 | 삼두\n레그프레스 | 89kg | 3\n[3Day]\n스미스 | 50kg · 6개 | 4\n이두 | 21kg · 9개 | 4\n익스텐션 | 70kg · 8개 | 3 | 하체\n[4Day]\n스탠딩 로우 | 40kg · 5개 시작 총 40개 | 6 | 등\n장두 | 47.5kg · 40개 | 4 | 삼두\n레그프레스 | 69kg · 40개 | 3\n\n# 고반복 전신 (2026년 1~4월)\n@ 2026년 1월 10일 카톡 메모\n> 종목마다 총 개수(55~60개)를 채우는 방식\n[전신]\n딥스 | 총 58개 | 6\n익스텐션 | 45kg · 12개 · 총 58개 | 5 | 하체\n레그컬 | 총 57개 | 5\nOHP | 55kg · 9개 시작 총 58개 | 7\n풀업 | 총 57개 | 6\n스미스 | 60kg | 4\n덤벨컬 | 16kg 15개 → 2kg씩 올리며 2개씩 줄이기 | 5\n바벨컬 | 50kg · 총 50개 | 6\n삼두 장두 | 양쪽 80kg | 4\n삼두 한쪽 언더그립 | 30kg · 5개 시작 총 57개 | 6\n삼두 외측두 | 60kg | 4\n벤치 | 75kg · 5개 시작 | 5\n랫풀 | 70kg | 4\n시티드로우 | 70kg | 4\n친업 | 70kg | 4 | 등\n\n# OHP·풀업·딥스 볼륨 (2025년 8~10월)\n@ 2025년 8월 17일·10월 13일 카톡 메모\n> 내측두: 5초 버티고 5초 신전 10개 정확히\n[유산소]\n러닝 | 3km | 1 | 유산소\n계단 | 20분 | 1 | 유산소\n[전신]\nOHP | 60kg · 3개 총 8세트 24개 | 8\n딥스 | 15개부터 줄여가며 총 8세트 | 8\n풀업 | 9개부터 줄여가며 총 42개 | 6\n벤치 | 75kg · 6개 | 5\n랫풀 | 65kg | 4\n뒤후 | 70kg | 4\n시티드로우 | 65kg | 4\n바벨컬 수직저항컬 | 50kg · 6개×8세트 | 8 | 이두\n덤벨컬 역피라미드 | 26kg부터 · 10개 | 5\n이두 한팔 케이블 | 30kg · 6개 | 4\n이두 양팔 케이블 | 60kg · 5개 | 4\n삼두 장두 | 80kg | 4\n삼두 외측두 | 50kg | 4\n삼두 내측두 | 80kg · 10개 | 3\n";
 const LIFTS={"OHP": {"25-08": "60", "25-09": "60", "25-10": "55", "25-11": "60", "25-12": "60", "26-01": "55", "26-02": "55", "26-03": "55", "26-04": "55", "26-05": "65", "26-06": "65", "26-07": "65", "26-08": "65", "26-09": "65", "26-10": "한쪽 17.5", "26-11": "한쪽 20", "26-12": "한쪽 20"}, "벤치": {"25-08": "50", "25-09": "65", "25-10": "75", "25-11": "70", "25-12": "70", "26-01": "75", "26-02": "75", "26-03": "75", "26-04": "75", "26-05": "55", "26-06": "65", "26-07": "70", "26-08": "65", "26-09": "65", "26-10": "한쪽 25", "26-11": "한쪽 30", "26-12": "한쪽 30"}, "랫풀": {"25-09": "60", "25-10": "65", "25-11": "65", "25-12": "80", "26-01": "70", "26-02": "70", "26-03": "75", "26-04": "70", "26-05": "70", "26-06": "60", "26-07": "70", "26-08": "70", "26-09": "70", "26-10": "70", "26-11": "60", "26-12": "55"}, "뒤후": {"25-10": "75", "25-11": "80", "25-12": "80", "26-02": "70", "26-03": "70", "26-04": "50", "26-05": "44", "26-06": "55", "26-07": "65", "26-08": "65", "26-09": "59", "26-10": "100", "26-11": "85", "26-12": "75"}, "시티드로우": {"25-10": "65", "25-11": "65", "25-12": "70", "26-01": "70", "26-02": "70", "26-03": "70", "26-04": "65", "26-05": "75", "26-06": "80", "26-07": "75", "26-08": "75", "26-09": "80", "26-10": "75", "26-11": "60", "26-12": "35"}, "레그프레스": {"25-09": "50", "25-10": "45", "25-11": "45", "26-04": "79", "26-05": "89", "26-06": "89", "26-07": "89", "26-08": "89", "26-09": "89", "26-10": "89", "26-11": "89"}, "바벨컬": {"25-08": "50", "25-09": "45", "25-10": "45", "25-11": "50", "25-12": "50", "26-04": "50", "26-05": "55", "26-06": "60", "26-07": "60", "26-08": "60", "26-09": "60", "26-10": "한쪽 20", "26-11": "한쪽 10", "26-12": "한쪽 10"}};
 /* ---------- 기본 도구 ---------- */
 const $=id=>document.getElementById(id);
@@ -297,6 +307,7 @@ const isGym=x=>x.t==='gym';
 /* ---------- 루틴 파서 ---------- */
 const PARTS=[['유산소',/러닝|경사|계단|사이클|걷기|조깅/],['삼두',/삼두|장두|외측두|내측두|로프|딥스바|바삼두|케이블삼두/],['이두',/이두|컬/],['하체',/스쿼트|레그|종아리|런지|이너타이|익스텐션|데드|힙|카프/],['어깨',/OHP|오버헤드|사레레|뒤후|숄더|어깨|레이즈|페이스풀/],['가슴',/벤치|딥스|모으기|플라이|체스트|푸시업|팔굽/],['등',/풀업|친업|랫풀|로우|등|풀다운/]];
 function partOf(n){for(const [p,re] of PARTS)if(re.test(n))return p;return '기타'}
+const RULE=/^(개수|무게|속도)\s*\+\s*[0-9.]+$/;
 function parseProg(txt){
  const out=[];let P=null,sec=null;
  String(txt||'').split(/\r?\n/).forEach(raw=>{const l=raw.trim();if(!l)return;
@@ -304,11 +315,13 @@ function parseProg(txt){
   if(!P){P={n:'내 루틴',src:'',notes:[],daily:[],cardio:[],days:[]};out.push(P)}
   if(l.startsWith('@')){P.src=l.slice(1).trim();return}
   if(l.startsWith('>')){P.notes.push(l.slice(1).trim());return}
+  if(l.startsWith('!')){P.startTok=l.slice(1).trim().split(/\s+/).filter(x=>x&&x!=='시작');return}
   const m=l.match(/^\[(.+)\]$/);
-  if(m){const n=m[1].trim();if(/유산소/.test(n)){sec={n,ex:P.cardio,label:n}}else if(/매일/.test(n)){sec={n,ex:P.daily,label:n}}else{const d={n,ex:[]};P.days.push(d);sec=d}P.dailyLabel=P.dailyLabel||(/매일/.test(n)?n:'');return}
+  if(m){const n=m[1].trim();if(/유산소/.test(n)){sec={n,ex:P.cardio,label:n};P.cardioLabel=n}else if(/매일/.test(n)){sec={n,ex:P.daily,label:n}}else{const d={n,ex:[]};P.days.push(d);sec=d}P.dailyLabel=P.dailyLabel||(/매일/.test(n)?n:'');return}
   if(!sec){const d={n:'1일',ex:[]};P.days.push(d);sec=d}
   const f=l.split('|').map(x=>x.trim());if(!f[0])return;
-  sec.ex.push({n:f[0],t:f[1]||'',s:Math.max(1,Math.min(20,parseInt(f[2])||3)),p:f[3]||partOf(f[0])});
+  const rest=f.slice(3).filter(Boolean),rule=rest.find(x=>RULE.test(x))||'',part=rest.find(x=>!RULE.test(x));
+  sec.ex.push({n:f[0],t:f[1]||'',s:Math.max(1,Math.min(20,parseInt(f[2])||3)),p:part||partOf(f[0]),r:rule.replace(/\s+/g,'')});
  });
  out.forEach(p=>{if(!p.days.length)p.days.push({n:'전체',ex:[]})});
  return out;
@@ -316,9 +329,9 @@ function parseProg(txt){
 const BUILT=parseProg(PROGRAMS_TXT).map((p,i)=>({...p,id:'b'+i}));
 function progs(){const mine=S.myprog?parseProg(S.myprog).map((p,i)=>({...p,id:'m'+i,n:p.n||'내 루틴',mine:true})):[];return mine.concat(BUILT)}
 function progTxt(p){
- let t=`# ${p.n}\n`;if(p.src)t+=`@ ${p.src}\n`;p.notes.forEach(n=>t+=`> ${n}\n`);
- const line=e=>`${e.n} | ${e.t} | ${e.s}${e.p!==partOf(e.n)?' | '+e.p:''}\n`;
- if(p.cardio.length){t+='[유산소]\n';p.cardio.forEach(e=>t+=line(e))}
+ let t=`# ${p.n}\n`;if(p.src)t+=`@ ${p.src}\n`;p.notes.forEach(n=>t+=`> ${n}\n`);if(p.startTok&&p.startTok.length)t+=`! 시작 ${p.startTok.join(' ')}\n`;
+ const line=e=>`${e.n} | ${e.t} | ${e.s}${e.r?` | ${e.p} | ${e.r}`:e.p!==partOf(e.n)?' | '+e.p:''}\n`;
+ if(p.cardio.length){t+=`[${p.cardioLabel||'유산소'}]\n`;p.cardio.forEach(e=>t+=line(e))}
  if(p.daily.length){t+=`[${p.dailyLabel||'매일'}]\n`;p.daily.forEach(e=>t+=line(e))}
  p.days.forEach(d=>{t+=`[${d.n}]\n`;d.ex.forEach(e=>t+=line(e))});
  return t;
@@ -326,9 +339,9 @@ function progTxt(p){
 
 /* ---------- 지난 기록 찾기 ---------- */
 const normN=n=>String(n).replace(/\s+/g,'').toLowerCase();
-function lastSets(n,beforeId){
- const k=normN(n);
- for(const x of S.log){if(!isGym(x)||x.id===beforeId)continue;const e=(x.ex||[]).find(e=>normN(e.n)===k);if(e&&e.sets&&e.sets.length)return {d:x.d,sets:e.sets}}
+function lastSets(n,skipToday){
+ const k=normN(n),td=today();
+ for(const x of S.log){if(!isGym(x)||(skipToday&&x.d>=td))continue;const e=(x.ex||[]).find(e=>normN(e.n)===k);if(e&&e.sets&&e.sets.length)return {d:x.d,sets:e.sets}}
  return null;
 }
 const fmtSets=sets=>{const kgs=[...new Set(sets.map(s=>+s[0]||0))];
@@ -336,7 +349,31 @@ const fmtSets=sets=>{const kgs=[...new Set(sets.map(s=>+s[0]||0))];
  return sets.map(s=>(+s[0]?s[0]+'×':'')+s[1]).join(', ')};
 const vol=sets=>sets.reduce((a,s)=>a+(+s[0]||0)*(+s[1]||0),0);
 const reps=sets=>sets.reduce((a,s)=>a+(+s[1]||0),0);
-function firstKg(t){if(/한쪽/.test(t))return '';const m=String(t).match(/([0-9]+(?:\.[0-9]+)?)\s*kg/);return m?m[1]:''}
+function firstKg(t){const m=String(t).match(/([0-9]+(?:\.[0-9]+)?)\s*kg/);return m?m[1]:''}
+function parseReps(t){t=String(t);const m=t.match(/([0-9]+(?:\s*·\s*[0-9]+)+)\s*개/);if(m)return m[1].split('·').map(x=>+x);const m2=t.match(/([0-9]+)\s*개/);return m2?[+m2[1]]:[]}
+function padTo(a,n){const o=a.slice(0,n);while(o.length<n)o.push(o.length?o[o.length-1]:0);return o}
+function ladder(a,n){a=a.slice();for(let k=0;k<n;k++){let i=a.findIndex((x,j)=>j>0&&x<a[j-1]);if(i<0)i=0;a[i]++}return a}
+/* 오늘 목표: 지난 기록 + 규칙(개수+N: 날마다 총 N개씩, 무게+N: 목표 개수를 다 채우면 무게 올림) */
+function ruleLbl(r){const m=String(r).match(/^(개수|무게|속도)\+([0-9.]+)/);if(!m)return r;return m[1]==='개수'?`매일 +${m[2]}개`:m[1]==='무게'?`채우면 +${m[2]}kg`:`매번 속도 +${m[2]}`}
+function plan(e){
+ const L=lastSets(e.n,true),tKg=firstKg(e.t),tR=parseReps(e.t),m=String(e.r||'').match(/^(개수|무게)\+([0-9.]+)/);
+ if(!L)return {kg:tKg,reps:tR.length>1||e.r?padTo(tR,e.s):tR,why:tR.length?'시작 목표':''};
+ const lk=Math.max(...L.sets.map(s=>+s[0]||0)),lr=padTo(L.sets.map(s=>+s[1]||0),e.s);
+ if(m&&m[1]==='개수'){const nr=ladder(lr,+m[2]);return {kg:lk?String(lk):tKg,reps:nr,why:`지난번 ${lr.join('·')}개에서 +${m[2]}개`}}
+ if(m&&m[1]==='무게'){const goal=tR.length?padTo(tR,e.s):lr,ok=L.sets.length>=e.s&&lr.every((x,i)=>x>=goal[i]);
+  return {kg:String(ok?Math.round((lk+ +m[2])*100)/100:lk),reps:goal,why:ok?`지난번 목표를 다 채워서 +${m[2]}kg`:'지난번 목표를 못 채워서 같은 무게로 다시'}}
+ return {kg:lk?String(lk):tKg,reps:lr,why:'지난번만큼'};
+}
+/* 유산소 속도 늘리기 */
+function cardioBase(c){const m=String(c.t||'').match(/속도\s*([0-9.]+)/);return m?+m[1]:''}
+function nextSpd(name,base,inc){const L=S.log.find(x=>!isGym(x)&&x.n===name&&x.spd&&x.d<today());return L?r1(+L.spd+inc):base}
+function cardioSpd(c){const m=String(c.r||'').match(/^속도\+([0-9.]+)/);return m?nextSpd(c.n,cardioBase(c),+m[1]):''}
+function cardioTurn(P){
+ if(!P.cardio.length)return -1;const names=P.cardio.map(c=>c.n);
+ const L=S.log.find(x=>!isGym(x)&&names.includes(x.n));
+ if(L){const i=names.indexOf(L.n);return L.d===today()?i:(i+1)%names.length}
+ const t=(P.startTok||[]).map(x=>names.findIndex(n=>n.includes(x))).find(i=>i>=0);return t>=0?t:0;
+}
 
 /* ---------- 화면 전환 ---------- */
 const VIEWS=['today','gym','run','log','test','set'];
@@ -358,7 +395,7 @@ function weekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate(
 function curProg(){const P=progs(),l=S.log.find(isGym);return Math.max(0,l?P.findIndex(p=>p.n===l.pg):0)}
 function nextDay(P){
  const last=S.log.find(x=>isGym(x)&&x.pg===P.n);
- if(!last)return 0;const i=P.days.findIndex(d=>d.n===last.day);
+ if(!last){const t=(P.startTok||[]).map(x=>P.days.findIndex(d=>d.n===x)).find(i=>i>=0);return t>=0?t:0}const i=P.days.findIndex(d=>d.n===last.day);
  if(i<0)return 0;if(last.d===today())return i;return (i+1)%P.days.length;
 }
 function rToday(){
@@ -368,10 +405,10 @@ function rToday(){
  $('tstats').innerHTML=`<div><b>${g}회</b><span>이번 주 웨이트</span></div><div><b>${r.length}회</b><span>이번 주 유산소</span></div><div><b>${lw?lw.w+'kg':'-'}</b><span>${lw?'체중 '+lw.d.slice(5).replace('-','/'):'체중 기록 없음'}</span></div>`;
  const P=progs()[curProg()],di=nextDay(P),doneG=S.log.some(x=>x.d===today()&&isGym(x)),doneR=S.log.some(x=>x.d===today()&&!isGym(x));
  const lastR=S.log.find(x=>!isGym(x)),runToday=!lastR||lastR.d!==daysAgo(1);
- const cd=S.cond[today()],pain=cd&&cd.pain&&cd.pain.length;
+ const cd=S.cond[today()],pain=cd&&cd.pain&&cd.pain.length,ct=cardioTurn(P);
  $('trec').innerHTML=`<b style="font-size:1.05rem">오늘 추천</b>
  <p style="margin:6px 0 0">웨이트: ${doneG?'오늘 기록 완료':`<b>${esc(P.n.split('(')[0].trim())} · ${esc(P.days[di].n)}</b>`}</p>
- <p style="margin:4px 0 0">유산소: ${doneR?'오늘 기록 완료':runToday?'격일 유산소 하는 날 (경사 걷기 또는 러닝 3km)':'어제 했으니 쉬어도 되는 날'}</p>
+ <p style="margin:4px 0 0">유산소: ${doneR?'오늘 기록 완료':ct>=0?`<b>${esc(P.cardio[ct].n)}</b>${cardioSpd(P.cardio[ct])?` · 속도 ${cardioSpd(P.cardio[ct])}`:''} 차례`:runToday?'격일 유산소 하는 날':'어제 했으니 쉬어도 되는 날'}</p>
  ${pain?`<p class="warn" style="margin:6px 0 0">통증 체크: ${esc(cd.pain.join(', '))}. 그 부위 운동은 무게를 낮추거나 쉬어 주세요.</p>`:''}
  <div class="two" style="margin-top:10px"><button class="pri" onclick="location.hash='#gym'">웨이트 시작</button><button onclick="location.hash='#run'" style="background:#3a3a3a;color:#fff">러닝 고르기</button></div>`;
  rBodySum();rCond();rDiet();photos();
@@ -438,18 +475,18 @@ $('fpl').onclick=async e=>{const id=e.target.dataset.pid;if(!id)return;await pDe
 
 /* ---------- 웨이트 ---------- */
 let G=null; /* 작성 중인 오늘 운동 (ls 'wk-draft') */
+function newEx(e){const pl=plan(e);return {n:e.n,t:e.t,p:e.p,r:e.r||'',why:pl.why,tg:pl.reps,sets:Array.from({length:e.s},()=>[pl.kg||'','',0])}}
 function newDraft(pi,di){
  const P=progs()[pi]||progs()[0],D=P.days[di]||P.days[0];
  const seen=new Set(),ex=[];
- P.daily.concat(D.ex).forEach(e=>{const k=normN(e.n);if(seen.has(k))return;seen.add(k);
-  const L=lastSets(e.n),kg=L?'':firstKg(e.t);
-  ex.push({n:e.n,t:e.t,p:e.p,sets:Array.from({length:e.s},(_,i)=>[L&&L.sets[i]?String(L.sets[i][0]||''):(L&&L.sets.length?String(L.sets[L.sets.length-1][0]||''):kg),''])})});
- return {d:today(),pg:P.n,day:D.n,ex,cardio:P.cardio.map(e=>({...e,on:false})),m:''};
+ P.daily.concat(D.ex).forEach(e=>{const k=normN(e.n);if(seen.has(k))return;seen.add(k);ex.push(newEx(e))});
+ const ct=cardioTurn(P);
+ return {d:today(),pg:P.n,day:D.n,ex,cardio:P.cardio.map((e,i)=>({...e,turn:i===ct,on:false})),m:''};
 }
 function hasInput(g){return g&&g.ex.some(e=>e.sets.some(s=>s[1]!==''))}
 function gDraft(){
  const d=ls.get('wk-draft',null),P=progs();
- if(d&&d.d===today()&&P.some(p=>p.n===d.pg))return d;
+ if(d&&d.d===today()&&P.some(p=>p.n===d.pg)&&d.ex&&d.ex.every(e=>Array.isArray(e.tg)))return d;
  const pi=curProg();return newDraft(pi,nextDay(P[pi]));
 }
 const gSave=()=>ls.set('wk-draft',G);
@@ -460,13 +497,16 @@ function rGym(){
  const nd=nextDay(Pr);
  $('days').innerHTML=Pr.days.map((d,i)=>`<button data-d="${i}" class="${d.n===G.day?'on':''}">${esc(d.n)}${i===nd&&d.n!==G.day?' · 추천':''}</button>`).join('');
  $('pnote').innerHTML=(Pr.notes.length||Pr.src)?`<div class="note">${Pr.notes.map(n=>`<p>${esc(n)}</p>`).join('')}${Pr.src?`<p class="mut" style="margin-top:6px">출처: ${esc(Pr.src)}</p>`:''}</div>`:'';
- $('exs').innerHTML=G.ex.map((e,i)=>{const L=lastSets(e.n),done=e.sets.some(s=>s[1]!=='');
-  return `<div class="ex${done?' done':''}"><div class="hd"><div><b>${esc(e.n)}</b><span class="tag">${esc(e.p)}</span>${e.t?`<div class="tg">목표: ${esc(e.t)}</div>`:''}</div><button class="sm" data-hx="${i}">기록</button></div>
-  <div class="last">${L?`지난번 ${esc(L.d.slice(5).replace('-','/'))}: ${esc(fmtSets(L.sets))}`:'이 앱에 남긴 기록이 아직 없어요.'}</div>
-  <div class="sethd"><span>세트</span><span>무게(kg)</span><span>횟수</span><span></span></div>
-  ${e.sets.map((s,j)=>`<div class="set"><span>${j+1}</span><input inputmode="decimal" aria-label="${esc(e.n)} ${j+1}세트 무게" data-e="${i}" data-s="${j}" data-k="0" value="${esc(s[0])}" placeholder="${L&&L.sets[j]?esc(L.sets[j][0]||'맨몸'):'kg'}"><input inputmode="numeric" aria-label="${esc(e.n)} ${j+1}세트 횟수" data-e="${i}" data-s="${j}" data-k="1" value="${esc(s[1])}" placeholder="${L&&L.sets[j]?esc(L.sets[j][1]):'개'}"><button data-sdel="${i}:${j}" aria-label="세트 삭제">✕</button></div>`).join('')}
-  <div class="two"><button class="sm" data-sadd="${i}">세트 추가</button>${L?`<button class="sm" data-same="${i}">지난번 그대로</button>`:`<button class="sm" data-exdel="${i}">이 운동 빼기</button>`}</div></div>`}).join('');
- $('cardio').innerHTML=G.cardio.length?`<div class="ex"><b>${esc(Pr.cardio.length?'유산소 (격일)':'')}</b>${G.cardio.map((c,i)=>`<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-cd="${i}" ${c.on?'checked':''} style="width:22px;min-height:22px;accent-color:var(--acc)"><span>${esc(c.n)} ${c.t?`<span class="mut">· ${esc(c.t)}</span>`:''}</span></label>`).join('')}<p class="mut" style="margin:4px 0 0">체크하면 저장할 때 유산소 기록도 함께 남아요.</p></div>`:'';
+ $('exs').innerHTML=G.ex.map((e,i)=>{const L=lastSets(e.n,true),done=e.sets.some(s=>s[1]!=='');
+  const goal=e.tg&&e.tg.length===e.sets.length&&e.tg.every(Boolean)?`${e.sets[0]&&e.sets[0][0]?e.sets[0][0]+'kg · ':''}${e.tg.join('·')}개`:'';
+  return `<div class="ex${done?' done':''}"><div class="hd"><div><b>${esc(e.n)}</b><span class="tag">${esc(e.p)}</span>${e.r?`<span class="tag g">${esc(ruleLbl(e.r))}</span>`:''}${e.t?`<div class="tg">${esc(e.t)}</div>`:''}</div><button class="sm" data-hx="${i}">기록</button></div>
+  ${goal?`<div class="goal">오늘 목표 <b>${esc(goal)}</b>${e.why?` <span class="mut">(${esc(e.why)})</span>`:''}</div>`:''}
+  ${(()=>{const T=S.log.find(x=>isGym(x)&&x.d===today()&&(x.ex||[]).some(y=>normN(y.n)===normN(e.n)));const te=T&&T.ex.find(y=>normN(y.n)===normN(e.n));return te?`<div class="last" style="color:var(--ok);margin-bottom:0">오늘 저장됨: ${esc(fmtSets(te.sets))}</div>`:''})()}
+  <div class="last">${L?`지난번 ${esc(L.d.slice(5).replace('-','/'))}: ${esc(fmtSets(L.sets))}`:(e.r&&e.r.startsWith('개수')?'처음 적은 개수부터 다음 날 1개씩 늘어나요.':'이 앱에 남긴 기록이 아직 없어요.')}</div>
+  <div class="sethd"><span>세트</span><span>무게(kg)</span><span>횟수</span><span>완료</span></div>
+  ${e.sets.map((s,j)=>{const ph=e.tg&&e.tg[j]?e.tg[j]:(L&&L.sets[j]?L.sets[j][1]:'');return `<div class="set${s[2]?' ok':''}"><span>${j+1}</span><input inputmode="decimal" aria-label="${esc(e.n)} ${j+1}세트 무게" data-e="${i}" data-s="${j}" data-k="0" value="${esc(s[0])}" placeholder="${L&&L.sets[j]&&+L.sets[j][0]?esc(L.sets[j][0]):'맨몸'}"><input inputmode="numeric" aria-label="${esc(e.n)} ${j+1}세트 횟수" data-e="${i}" data-s="${j}" data-k="1" value="${esc(s[1])}" placeholder="${esc(ph||'개')}"><button data-sok="${i}:${j}" aria-label="${j+1}세트 완료, 휴식 시작" aria-pressed="${s[2]?'true':'false'}">✓</button></div>`}).join('')}
+  <div class="three"><button class="sm" data-sadd="${i}">세트 +</button><button class="sm" data-sdel="${i}">세트 −</button>${L?`<button class="sm" data-same="${i}">지난번대로</button>`:`<button class="sm" data-exdel="${i}">운동 빼기</button>`}</div></div>`}).join('');
+ $('cardio').innerHTML=G.cardio.length?`<div class="ex"><b>${esc(Pr.cardioLabel||'유산소')}</b>${G.cardio.map((c,i)=>{const sp=cardioSpd(c);return `<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-cd="${i}" ${c.on?'checked':''} style="width:22px;min-height:22px;accent-color:var(--acc);flex:none"><span>${esc(c.n)}${sp?` · <b>오늘 속도 ${sp}</b>`:''}${c.turn?' <span class="tag g">오늘 차례</span>':''}${c.t?`<br><span class="mut">${esc(c.t)}</span>`:''}</span></label>`}).join('')}<p class="mut" style="margin:4px 0 0">한 것을 체크하면 저장할 때 유산소 기록도 함께 남아요.</p></div>`:'';
  $('gmemo').value=G.m||'';
  rHist();
 }
@@ -476,9 +516,13 @@ $('days').onclick=e=>{const d=e.target.closest('button');if(!d)return;const P=pr
 $('exs').addEventListener('input',e=>{const t=e.target;if(t.dataset.e===undefined)return;G.ex[+t.dataset.e].sets[+t.dataset.s][+t.dataset.k]=t.value.replace(/[^0-9.]/g,'');gSave();
  const card=t.closest('.ex');card.classList.toggle('done',G.ex[+t.dataset.e].sets.some(s=>s[1]!==''))});
 $('exs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.sadd!==undefined){const ex=G.ex[+d.sadd],l=ex.sets[ex.sets.length-1];ex.sets.push([l?l[0]:'','']);}
- else if(d.sdel){const [i,j]=d.sdel.split(':').map(Number);G.ex[i].sets.splice(j,1);if(!G.ex[i].sets.length)G.ex[i].sets.push(['',''])}
- else if(d.same!==undefined){const ex=G.ex[+d.same],L=lastSets(ex.n);if(L)ex.sets=L.sets.map(s=>[String(s[0]||''),String(s[1]||'')])}
+ if(d.sok){const [i,j]=d.sok.split(':').map(Number),ex=G.ex[i],st=ex.sets[j];
+  if(!st[2]){if(st[1]===''){const ph=ex.tg&&ex.tg[j]?ex.tg[j]:'';if(ph==='')return toast('횟수를 먼저 적어 주세요');st[1]=String(ph)}st[2]=1;gSave();rGym();
+   const last=G.ex.every(x=>x.sets.every(s=>s[2]));if(!last)rest();else toast('오늘 세트를 다 했어요. 저장을 눌러 주세요')}
+  else{st[2]=0;gSave();rGym()}return}
+ if(d.sadd!==undefined){const ex=G.ex[+d.sadd],l=ex.sets[ex.sets.length-1];ex.sets.push([l?l[0]:'','',0]);}
+ else if(d.sdel!==undefined){const ex=G.ex[+d.sdel];if(ex.sets.length>1)ex.sets.pop()}
+ else if(d.same!==undefined){const ex=G.ex[+d.same],L=lastSets(ex.n,true);if(L)ex.sets=L.sets.map(s=>[String(s[0]||''),String(s[1]||''),0])}
  else if(d.exdel!==undefined){G.ex.splice(+d.exdel,1)}
  else if(d.hx!==undefined){showEx(G.ex[+d.hx].n);return}
  else return;gSave();rGym()};
@@ -490,7 +534,7 @@ $('exadd').onclick=()=>{
  <div class="two" style="margin-top:10px"><button id="exc">취소</button><button class="pri" id="exok">추가</button></div>`;
  $('dlg').showModal();$('exn').focus();
  $('exc').onclick=()=>$('dlg').close();
- $('exok').onclick=()=>{const n=$('exn').value.trim();if(!n)return;const L=lastSets(n);G.ex.push({n,t:'',p:partOf(n),sets:L?L.sets.map(s=>[String(s[0]||''),'']):[['',''],['',''],['','']]});gSave();$('dlg').close();rGym();toast(n+' 추가')};
+ $('exok').onclick=()=>{const n=$('exn').value.trim();if(!n)return;const L=lastSets(n,true);G.ex.push(newEx({n,t:'',p:partOf(n),s:L?L.sets.length:3,r:''}));gSave();$('dlg').close();rGym();toast(n+' 추가')};
 };
 $('exreset').onclick=()=>{if(hasInput(G)&&!confirm('오늘 입력한 세트를 지우고 처음 상태로 돌릴까요?'))return;const P=progs(),pi=Math.max(0,P.findIndex(p=>p.n===G.pg));G=newDraft(pi,Math.max(0,P[pi].days.findIndex(d=>d.n===G.day)));gSave();rGym()};
 $('gsave').onclick=()=>{
@@ -502,7 +546,7 @@ $('gsave').onclick=()=>{
  if(ex.length){const old=S.log.find(x=>isGym(x)&&x.d===today()&&x.pg===G.pg&&x.day===G.day);edit=!!old;
   const rec={id:old?old.id:'G'+Date.now(),d:today(),t:'gym',pg:G.pg,day:G.day,n:`${G.pg.split('(')[0].trim()} · ${G.day}`,ex,m:G.m};
   if(old)Object.assign(old,rec);else S.log.unshift(rec)}
- cd.forEach(c=>{const km=parseFloat((c.t.match(/([0-9.]+)\s*km/)||[])[1])||'',min=parseFloat((c.t.match(/([0-9.]+)\s*분/)||[])[1])||'';S.log.unshift({id:'L'+Date.now()+Math.random().toString(36).slice(2,5),d:today(),t:'run',n:c.n,min,km,rpe:'',memo:''});c.on=false});
+ cd.forEach(c=>{const km=parseFloat((c.t.match(/([0-9.]+)\s*km/)||[])[1])||'',min=parseFloat((c.t.match(/([0-9.]+)\s*분/)||[])[1])||'';S.log.unshift({id:'L'+Date.now()+Math.random().toString(36).slice(2,5),d:today(),t:'run',n:c.n,min,km,spd:cardioSpd(c)||'',rpe:'',memo:''});c.on=false});
  save();gSave();toast(edit?'오늘 기록을 고쳐 저장했어요':'오늘 웨이트를 저장했어요');rGym();
 };
 function allExNames(){const s=new Set();progs().forEach(p=>p.daily.concat(...p.days.map(d=>d.ex)).forEach(e=>s.add(e.n)));S.log.filter(isGym).forEach(x=>(x.ex||[]).forEach(e=>s.add(e.n)));return [...s].sort((a,b)=>a.localeCompare(b,'ko'))}
@@ -518,6 +562,15 @@ function rHist(){
  <div class="scroll"><table><tr><th>월</th>${Object.keys(LIFTS).map(k=>`<th class="n">${esc(k)}</th>`).join('')}</tr>
  ${sm.map(m=>`<tr><td>${esc(m.replace('-','.'))}</td>${Object.keys(LIFTS).map(k=>`<td class="n">${esc(LIFTS[k][m]||'')}</td>`).join('')}</tr>`).join('')}</table></div>`;
 }
+
+/* ---------- 세트 사이 휴식 타이머 ---------- */
+let RT=null,AC=null;
+function beep(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();[0,.35].forEach(t=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+.2)})}catch(e){}}
+function rest(sec){sec=sec||+S.opt.rest||60;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
+ if(RT)clearInterval(RT.iv);RT={end:Date.now()+sec*1000,tot:sec};RT.iv=setInterval(rtick,250);$('rest').classList.remove('hide');rtick()}
+function rtick(){if(!RT)return;const l=Math.ceil((RT.end-Date.now())/1000);if(l<=0){stopRest(true);return}$('rtm').textContent=l+'초';$('rbar').style.width=Math.max(0,l/RT.tot*100)+'%'}
+function stopRest(done){if(RT)clearInterval(RT.iv);RT=null;$('rest').classList.add('hide');if(done){beep();try{navigator.vibrate&&navigator.vibrate([300,120,300])}catch(e){}toast('휴식 끝! 다음 세트')}}
+$('rest').onclick=e=>{const a=e.target.dataset.ra;if(!a||!RT)return;if(a==='x')return stopRest(false);RT.end+=(+a)*1000;RT.tot=Math.max(RT.tot,Math.ceil((RT.end-Date.now())/1000));rtick()};
 
 /* ---------- 운동별 기록 보기 ---------- */
 function exHistory(n){const k=normN(n),out=[];S.log.forEach(x=>{if(!isGym(x))return;(x.ex||[]).forEach(e=>{if(normN(e.n)===k)out.push({d:x.d,sets:e.sets})})});return out}
@@ -537,8 +590,8 @@ $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 /* ---------- 러닝 ---------- */
 /* 단계: [이름, 분, 경사(%), 속도(km/h)] */
 const RUNS=[
- {c:'내 루틴',n:'경사 16 · 속도 3 걷기 15분',d:'카톡 메모의 격일 유산소. 운동 전 첫 순서로 하던 것.',s:[['경사 걷기',15,16,3]]},
- {c:'내 루틴',n:'러닝 3km',d:'카톡 메모의 격일 유산소. 대화가 가능한 편한 속도로.',km:3,s:[['워밍업 걷기',3,1,5.5],['러닝 3km',20,1,9],['쿨다운',3,1,5]]},
+ {c:'내 루틴',n:'경사16 걷기 15분',d:'격일 유산소. 경사 16, 속도 3에서 시작해 할 때마다 속도 0.1씩 올려요.',pr:{base:3,inc:.1},s:[['경사 걷기',15,16,'오늘속도']]},
+ {c:'내 루틴',n:'러닝 3km',d:'격일 유산소 (경사 걷기와 번갈아). 15분 안팎으로.',km:3,s:[['워밍업 걷기',3,1,5.5],['러닝 3km',20,1,9],['쿨다운',3,1,5]]},
  {c:'내 루틴',n:'경사 사다리 22분',d:'2026년 11월 14일 메모: 2분마다 경사 +1, 속도 -0.1.',s:Array.from({length:11},(_,i)=>[`${i+1}단계`,2,10+i,r1(5.5-i*.1)])},
  {c:'내 루틴',n:'계단 20분',d:'2025년 가을 루틴의 유산소.',s:[['천국의 계단',20,'-','편한 속도']]},
  {c:'걷기 · 회복',n:'12-3-30 경사 걷기',d:'경사 12, 속도 4.8로 30분. 손잡이는 잡지 않기.',s:[['경사 걷기',30,12,4.8]]},
@@ -572,7 +625,7 @@ function rRun(){
  $('rcat').innerHTML=cats.map(c=>`<button data-c="${esc(c)}" class="${c===rc?'on':''}">${esc(c)}</button>`).join('');
  const cnt=n=>S.log.filter(x=>!isGym(x)&&x.n===n).length;
  $('rlist').innerHTML=R.map((r,i)=>(rc==='전체'||r.c===rc)?`<div class="rt"><button data-o="${i}" aria-expanded="${i===ropen}"><span><b>${esc(r.n)}</b><small>${esc(r.c)} · 약 ${tmin(r)}분${cnt(r.n)?` · ${cnt(r.n)}번 했어요`:''}</small></span><span aria-hidden="true">${i===ropen?'▲':'▼'}</span></button>
- ${i===ropen?`<div class="bd"><p class="mut" style="margin-top:0">${esc(r.d||'')}</p><table><tr><th>단계</th><th class="n">분</th><th class="n">경사</th><th class="n">속도</th></tr>${r.s.map(s=>`<tr><td>${esc(s[0])}</td><td class="n">${esc(s[1])}</td><td class="n">${esc(s[2]??'-')}</td><td class="n">${esc(s[3]??'-')}</td></tr>`).join('')}</table>
+ ${i===ropen?`<div class="bd"><p class="mut" style="margin-top:0">${esc(r.d||'')}</p><table><tr><th>단계</th><th class="n">분</th><th class="n">경사</th><th class="n">속도</th></tr>${r.s.map(s=>`<tr><td>${esc(s[0])}</td><td class="n">${esc(s[1])}</td><td class="n">${esc(s[2]??'-')}</td><td class="n">${s[3]==='오늘속도'?`<b>${nextSpd(r.n,r.pr.base,r.pr.inc)}</b>`:esc(s[3]??'-')}</td></tr>`).join('')}</table>
  <div class="two" style="margin-top:10px"><div><label class="lbl" for="rmin">한 시간(분)</label><input id="rmin" type="number" inputmode="decimal" value="${tmin(r)}"></div><div><label class="lbl" for="rkm">거리(km, 선택)</label><input id="rkm" type="number" inputmode="decimal" step="0.1" value="${r.km||''}"></div></div>
  <span class="lbl" style="margin-top:10px">힘든 정도 (1 아주 쉬움 · 10 한계)</span><div class="seg" id="rrpe" style="grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr))">${Array.from({length:10},(_,k)=>`<button data-r="${k+1}">${k+1}</button>`).join('')}</div>
  <input id="rmemo" placeholder="메모 (선택)" style="margin-top:8px">
@@ -587,7 +640,7 @@ $('rlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='rdone'){const i=b.dataset.i,n=i==='free'?($('rfn').value.trim()||'유산소'):runs()[+i].n;
   const min=+$('rmin').value||'',km=+$('rkm').value||'';
   if(!min&&!km){toast('시간이나 거리를 적어 주세요');return}
-  S.log.unshift({id:'L'+Date.now(),d:today(),t:'run',n,min,km,rpe,memo:$('rmemo').value.trim()});save();ropen=-1;rpe='';toast(n+' 기록 완료');rRun()}
+  const rr=i==='free'?null:runs()[+i];S.log.unshift({id:'L'+Date.now(),d:today(),t:'run',n,min,km,spd:rr&&rr.pr?nextSpd(rr.n,rr.pr.base,rr.pr.inc):'',rpe,memo:$('rmemo').value.trim()});save();ropen=-1;rpe='';toast(n+' 기록 완료');rRun()}
 };
 
 /* ---------- 기록 ---------- */
@@ -617,7 +670,7 @@ function cal(){
 $('pm').onclick=()=>{calM.setMonth(calM.getMonth()-1);cal()};$('nm').onclick=()=>{calM.setMonth(calM.getMonth()+1);cal()};
 function logLine(x){
  if(isGym(x))return `<b>${esc(x.n)}</b><span class="tag g">웨이트</span><div class="mut">${esc((x.ex||[]).map(e=>`${e.n} ${fmtSets(e.sets)}`).join(' / '))}${x.m?' · '+esc(x.m):''}</div>`;
- const bits=[x.min?x.min+'분':'',x.km?x.km+'km':'',x.rpe?'힘듦 '+x.rpe:'',x.kc?x.kc+'kcal':'',x.memo||''].filter(Boolean);
+ const bits=[x.min?x.min+'분':'',x.km?x.km+'km':'',x.spd?'속도 '+x.spd:'',x.rpe?'힘듦 '+x.rpe:'',x.kc?x.kc+'kcal':'',x.memo||''].filter(Boolean);
  return `<b>${esc(x.n||'유산소')}</b><span class="tag r">유산소</span><div class="mut">${esc(bits.join(' · '))}</div>`}
 function rLog(){
  chart();cal();
@@ -652,7 +705,7 @@ $('tests').onclick=e=>{const d=e.target.dataset||{};
 
 /* ---------- 설정 ---------- */
 function rSet(){
- $('kg').value=S.opt.kg||'';$('gw').value=S.meta.gw||'';
+ $('kg').value=S.opt.kg||'';$('rsec').value=S.opt.rest||60;$('gw').value=S.meta.gw||'';
  document.querySelectorAll('#thm button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.opt.th||'')));
  if(!$('myp').value)$('myp').value=S.myprog||'';
  $('dset').value=S.ditems.join(', ');
@@ -660,7 +713,7 @@ function rSet(){
  const g=S.log.filter(isGym).length,r=S.log.length-g;
  $('sinfo').textContent=`이 휴대폰에 저장 중 · 웨이트 ${g}개, 유산소 ${r}개, 체중 ${S.body.length}개, 체력검정 ${S.test.length}개. 앱을 지우거나 폰을 바꾸기 전에 백업 파일을 저장하세요.`;
 }
-$('kg').onchange=()=>{S.opt.kg=$('kg').value;save()};$('gw').onchange=()=>{S.meta.gw=$('gw').value;save()};
+$('kg').onchange=()=>{S.opt.kg=$('kg').value;save()};$('rsec').onchange=()=>{S.opt.rest=Math.max(10,Math.min(600,+$('rsec').value||60));save();rSet()};$('gw').onchange=()=>{S.meta.gw=$('gw').value;save()};
 function theme(){const t=S.opt.th||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
 $('thm').onclick=e=>{const t=e.target.dataset.t;if(t===undefined)return;S.opt.th=t;save();theme();rSet()};
 $('mycopy').onclick=()=>{if($('myp').value.trim()&&!confirm('지금 칸에 쓴 내용을 지우고 현재 루틴을 불러올까요?'))return;$('myp').value=progTxt({...BUILT[0],n:'내 루틴'})};
